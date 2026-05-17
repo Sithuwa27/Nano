@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect, useRef } from "react"
@@ -104,14 +105,12 @@ export default function InventoryPage() {
     }
   }, [inventory, isMounted])
 
-  // Cleanup scanner on unmount
+  // Handle Scanner State Cleanup separately from Dialog trigger to avoid recursive state issues
   useEffect(() => {
-    return () => {
-      if (scannerRef.current && scannerRef.current.isScanning) {
-        scannerRef.current.stop().catch(() => {});
-      }
+    if (!isScannerOpen && scannerRef.current && scannerRef.current.isScanning) {
+      scannerRef.current.stop().catch(() => {});
     }
-  }, [])
+  }, [isScannerOpen])
 
   if (!isMounted) return null
 
@@ -195,6 +194,9 @@ export default function InventoryPage() {
     setIsScannerOpen(true)
     setTimeout(async () => {
       try {
+        const readerElement = document.getElementById("reader")
+        if (!readerElement) return
+
         const html5QrCode = new Html5Qrcode("reader", {
           verbose: false,
           formatsToSupport: [
@@ -211,7 +213,7 @@ export default function InventoryPage() {
           { fps: 20, qrbox: { width: 350, height: 150 } },
           (decodedText) => {
             setFormData(prev => ({ ...prev, barcode: decodedText }))
-            stopScanner()
+            setIsScannerOpen(false)
             if (!isDialogOpen) setIsDialogOpen(true)
             toast({ title: "Barcode Detected", description: decodedText })
           },
@@ -219,17 +221,9 @@ export default function InventoryPage() {
         )
       } catch (err) {
         setIsScannerOpen(false)
-        toast({ title: "Scanner Error", description: "Camera access denied.", variant: "destructive" })
+        toast({ title: "Scanner Error", description: "Camera access denied or failed.", variant: "destructive" })
       }
     }, 500)
-  }
-
-  const stopScanner = () => {
-    if (scannerRef.current && scannerRef.current.isScanning) {
-      scannerRef.current.stop().finally(() => setIsScannerOpen(false))
-    } else {
-      setIsScannerOpen(false)
-    }
   }
 
   return (
@@ -333,11 +327,11 @@ export default function InventoryPage() {
         </div>
       </div>
 
-      <Dialog open={isScannerOpen} onOpenChange={(open) => !open && stopScanner()}>
+      <Dialog open={isScannerOpen} onOpenChange={setIsScannerOpen}>
         <DialogContent className="glass-panel border-border sm:max-w-[500px] p-0 overflow-hidden">
           <div className="p-4 bg-primary flex justify-between items-center text-primary-foreground">
             <h3 className="font-headline font-bold flex items-center gap-2"><Barcode className="w-5 h-5" /> Scanner</h3>
-            <Button variant="ghost" size="icon" onClick={stopScanner} className="text-white"><X className="w-5 h-5" /></Button>
+            <Button variant="ghost" size="icon" onClick={() => setIsScannerOpen(false)} className="text-white"><X className="w-5 h-5" /></Button>
           </div>
           <div className="p-4 bg-black relative">
             <div id="reader" className="w-full h-[350px] overflow-hidden rounded-xl bg-zinc-900" />
