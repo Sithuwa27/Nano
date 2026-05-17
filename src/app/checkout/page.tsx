@@ -38,6 +38,7 @@ export default function CheckoutPage() {
   const [cart, setCart] = useState<{id: number | string, name: string, price: number, qty: number}[]>([])
   const [customerName, setCustomerName] = useState("")
   const [customerPhone, setCustomerPhone] = useState("")
+  const [discount, setDiscount] = useState<number | string>("")
   const [catalog, setCatalog] = useState<any[]>([])
   const [isMounted, setIsMounted] = useState(false)
 
@@ -46,7 +47,7 @@ export default function CheckoutPage() {
     if (saved) {
       setCatalog(JSON.parse(saved))
     } else {
-      setCatalog([]) // Initialize as empty array
+      setCatalog([])
     }
     setIsMounted(true)
   }, [])
@@ -75,7 +76,8 @@ export default function CheckoutPage() {
   }
 
   const subtotal = cart.reduce((acc, item) => acc + (item.price * item.qty), 0)
-  const total = subtotal
+  const discountVal = Number(discount) || 0
+  const total = Math.max(0, subtotal - discountVal)
 
   const generatePDFReceipt = (invoiceNo: string, date: string) => {
     const doc = new jsPDF()
@@ -120,10 +122,28 @@ export default function CheckoutPage() {
 
     const finalY = (doc as any).lastAutoTable.finalY + 10
 
-    // Totals
-    doc.setFontSize(14)
-    doc.setFont("helvetica", "bold")
-    doc.text(`TOTAL DUE: Rs. ${total.toLocaleString()}`, 140, finalY + 7)
+    // Totals Section
+    doc.setFontSize(10)
+    doc.setTextColor(0)
+    doc.setFont("helvetica", "normal")
+    
+    if (discountVal > 0) {
+      doc.text(`Subtotal:`, 140, finalY)
+      doc.text(`Rs. ${subtotal.toLocaleString()}`, 190, finalY, { align: "right" })
+      
+      doc.text(`Discount:`, 140, finalY + 7)
+      doc.text(`- Rs. ${discountVal.toLocaleString()}`, 190, finalY + 7, { align: "right" })
+      
+      doc.setFontSize(14)
+      doc.setFont("helvetica", "bold")
+      doc.text(`TOTAL DUE:`, 140, finalY + 17)
+      doc.text(`Rs. ${total.toLocaleString()}`, 190, finalY + 17, { align: "right" })
+    } else {
+      doc.setFontSize(14)
+      doc.setFont("helvetica", "bold")
+      doc.text(`TOTAL DUE:`, 140, finalY + 7)
+      doc.text(`Rs. ${total.toLocaleString()}`, 190, finalY + 7, { align: "right" })
+    }
 
     // Footer
     doc.setFont("helvetica", "normal")
@@ -146,7 +166,6 @@ export default function CheckoutPage() {
     const savedInvoices = JSON.parse(localStorage.getItem("nanofix_invoices") || "[]")
     let nextIdNumber = 1
     if (savedInvoices.length > 0) {
-      // Find the highest number in existing INV-XXX formats
       const ids = savedInvoices.map((inv: any) => {
         const numPart = inv.id.replace('INV-', '')
         return parseInt(numPart) || 0
@@ -191,6 +210,7 @@ export default function CheckoutPage() {
       `-------------------------------------------\n` +
       `*ITEMS:*\n${invoiceSummary}\n` +
       `-------------------------------------------\n` +
+      (discountVal > 0 ? `*Subtotal:* Rs. ${subtotal.toLocaleString()}\n*Discount:* -Rs. ${discountVal.toLocaleString()}\n` : "") +
       `*TOTAL DUE:* Rs. ${total.toLocaleString()}\n` +
       `-------------------------------------------\n` +
       `_Thank you for your business!_\n` +
@@ -207,8 +227,7 @@ export default function CheckoutPage() {
         return
       }
       
-      // WhatsApp Number Formatting Logic
-      let formattedPhone = customerPhone.replace(/\D/g, '') // Strip spaces, hyphens, etc.
+      let formattedPhone = customerPhone.replace(/\D/g, '')
       if (formattedPhone.startsWith('0')) {
         formattedPhone = '94' + formattedPhone.substring(1)
       }
@@ -218,7 +237,6 @@ export default function CheckoutPage() {
       window.open(whatsappUrl, '_blank')
     }
 
-    // Always generate PDF for the user's records during checkout flow
     generatePDFReceipt(invoiceNo, date)
 
     toast({
@@ -226,10 +244,11 @@ export default function CheckoutPage() {
       description: `Receipt ${invoiceNo} generated for ${customerName || 'Guest'}.`,
     })
 
-    // Clear cart and customer info
+    // Clear states
     setCart([])
     setCustomerName("")
     setCustomerPhone("")
+    setDiscount("")
   }
 
   if (!isMounted) return null
@@ -355,7 +374,27 @@ export default function CheckoutPage() {
 
             <Separator />
 
-            <div className="space-y-2 font-medium">
+            <div className="space-y-4 font-medium">
+              <div className="space-y-2">
+                <div className="flex justify-between text-sm text-muted-foreground">
+                  <span>Subtotal</span>
+                  <span>Rs. {subtotal.toLocaleString()}</span>
+                </div>
+                <div className="flex items-center justify-between gap-4">
+                  <Label className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground">Discount (Rs.)</Label>
+                  <Input 
+                    type="number" 
+                    placeholder="0"
+                    className="h-8 w-32 bg-secondary/30 rounded-lg text-right font-bold text-accent"
+                    value={discount}
+                    onFocus={(e) => e.target.select()}
+                    onChange={(e) => setDiscount(e.target.value === "" ? "" : parseInt(e.target.value) || 0)}
+                  />
+                </div>
+              </div>
+              
+              <Separator className="bg-border/50" />
+              
               <div className="flex justify-between text-xl font-headline font-bold pt-2">
                 <span>Total Due</span>
                 <span className="text-accent">Rs. {total.toLocaleString()}</span>
