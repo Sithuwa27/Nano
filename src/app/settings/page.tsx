@@ -1,5 +1,5 @@
 
-"use client"
+'use client';
 
 import { useState, useEffect } from "react"
 import { 
@@ -12,7 +12,10 @@ import {
   Bell,
   ShieldCheck,
   User,
-  Lock
+  Lock,
+  Eye,
+  EyeOff,
+  KeyRound
 } from "lucide-react"
 import { 
   Card, 
@@ -36,9 +39,16 @@ const DEFAULT_FOOTER = "_Thank you for your business!_\n_For support, contact ou
 export default function SettingsPage() {
   const { toast } = useToast()
   const [activeTab, setActiveTab] = useState<"whatsapp" | "security">("whatsapp")
+  
+  // WhatsApp State
   const [whatsappFooter, setWhatsappFooter] = useState("")
+  
+  // Security State
   const [newUsername, setNewUsername] = useState("")
   const [newPassword, setNewPassword] = useState("")
+  const [recoveryPin, setRecoveryPin] = useState("")
+  const [showPassword, setShowPassword] = useState(false)
+  
   const [isMounted, setIsMounted] = useState(false)
 
   useEffect(() => {
@@ -48,10 +58,13 @@ export default function SettingsPage() {
       setWhatsappFooter(parsed.whatsappFooter || "")
     }
 
-    const savedUsername = localStorage.getItem("nanofix_custom_username")
-    const savedPassword = localStorage.getItem("nanofix_custom_password")
-    if (savedUsername) setNewUsername(savedUsername)
-    if (savedPassword) setNewPassword(savedPassword)
+    const savedUsername = localStorage.getItem("nanofix_custom_username") || "admin"
+    const savedPassword = localStorage.getItem("nanofix_custom_password") || "123"
+    const savedPin = localStorage.getItem("nanofix_recovery_pin") || "0000"
+    
+    setNewUsername(savedUsername)
+    setNewPassword(savedPassword)
+    setRecoveryPin(savedPin)
     
     setIsMounted(true)
   }, [])
@@ -79,11 +92,23 @@ export default function SettingsPage() {
       })
       return
     }
+    
+    if (recoveryPin.length !== 4) {
+      toast({
+        title: "PIN Error",
+        description: "Recovery PIN must be exactly 4 digits.",
+        variant: "destructive"
+      })
+      return
+    }
+
     localStorage.setItem("nanofix_custom_username", newUsername)
     localStorage.setItem("nanofix_custom_password", newPassword)
+    localStorage.setItem("nanofix_recovery_pin", recoveryPin)
+    
     toast({
       title: "Security Updated",
-      description: "Terminal credentials have been updated successfully.",
+      description: "Terminal credentials and Recovery PIN updated.",
     })
   }
 
@@ -201,7 +226,7 @@ export default function SettingsPage() {
                   <CardTitle className="font-headline">Account Security</CardTitle>
                   <Badge variant="outline" className="border-primary text-primary">Terminal Access</Badge>
                 </div>
-                <CardDescription>Update your terminal login credentials. Defaults are admin / 123.</CardDescription>
+                <CardDescription>Update your terminal login credentials and recovery settings.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
                 <div className="space-y-4">
@@ -222,13 +247,44 @@ export default function SettingsPage() {
                     <div className="relative">
                       <Lock className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
                       <Input 
-                        type="password"
+                        type={showPassword ? "text" : "password"}
                         placeholder="New Password" 
-                        className="pl-10 h-12 bg-secondary/30 border-border rounded-xl"
+                        className="pl-10 pr-10 h-12 bg-secondary/30 border-border rounded-xl"
                         value={newPassword}
                         onChange={(e) => setNewPassword(e.target.value)}
                       />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute right-3 top-3 text-muted-foreground hover:text-foreground"
+                      >
+                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
                     </div>
+                  </div>
+                </div>
+
+                <Separator />
+
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <Label className="text-xs font-bold uppercase tracking-widest text-primary flex items-center gap-2">
+                      <KeyRound className="w-3 h-3" /> Secret Recovery PIN (4 Digits)
+                    </Label>
+                    <div className="relative">
+                      <ShieldCheck className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
+                      <Input 
+                        type="password"
+                        maxLength={4}
+                        placeholder="0000" 
+                        className="pl-10 h-12 bg-secondary/30 border-primary/20 rounded-xl font-headline tracking-[0.5em]"
+                        value={recoveryPin}
+                        onChange={(e) => setRecoveryPin(e.target.value.replace(/\D/g, ''))}
+                      />
+                    </div>
+                    <p className="text-[10px] text-muted-foreground">
+                      * This PIN is used to reset your password if you forget it. Keep it secret!
+                    </p>
                   </div>
                 </div>
 
@@ -237,13 +293,13 @@ export default function SettingsPage() {
                 <div className="bg-primary/5 border border-primary/20 p-4 rounded-xl flex items-start gap-3">
                   <ShieldCheck className="w-5 h-5 text-primary shrink-0 mt-0.5" />
                   <p className="text-xs text-muted-foreground leading-relaxed">
-                    Changing these credentials will affect all future logins on this device. Make sure to remember them or keep them in a safe place.
+                    Changing these credentials will affect all future logins on this device. Make sure to remember them or keep your recovery PIN safe.
                   </p>
                 </div>
               </CardContent>
               <CardFooter>
                 <Button onClick={handleSaveSecurity} className="w-full gap-2 rounded-xl h-12 shadow-lg shadow-primary/20">
-                  <Save className="w-4 h-4" /> Save Credentials
+                  <Save className="w-4 h-4" /> Save Credentials & PIN
                 </Button>
               </CardFooter>
             </Card>

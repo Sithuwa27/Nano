@@ -6,18 +6,34 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter }
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { Smartphone, Lock, User, AlertCircle } from 'lucide-react';
+import { Smartphone, Lock, User, AlertCircle, Eye, EyeOff, KeyRound } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { useToast } from "@/hooks/use-toast";
 
 /**
  * Authentication Guard component that protects the entire application.
  * It uses a custom username/password from localStorage or defaults to admin / 123.
+ * Includes password visibility toggle and a PIN-based recovery mechanism.
  */
 export function AuthGuard({ children }: { children: React.ReactNode }) {
+  const { toast } = useToast();
   const [isLoggedIn, setIsLoggedIn] = useState<boolean | null>(null);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
+
+  // Recovery State
+  const [isRecoveryOpen, setIsRecoveryOpen] = useState(false);
+  const [enteredPin, setEnteredPin] = useState('');
 
   useEffect(() => {
     // Check for existing session on mount
@@ -38,6 +54,27 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
       setError('');
     } else {
       setError('Invalid username or password');
+    }
+  };
+
+  const handleRecoverPassword = () => {
+    const savedPin = localStorage.getItem('nanofix_recovery_pin') || '0000';
+    
+    if (enteredPin === savedPin) {
+      localStorage.setItem('nanofix_custom_password', '123');
+      setIsRecoveryOpen(false);
+      setEnteredPin('');
+      toast({
+        title: "Password Reset Success",
+        description: "Your password has been reset to default: 123",
+      });
+      setError('');
+    } else {
+      toast({
+        title: "Recovery Failed",
+        description: "Incorrect Secret PIN. Access denied.",
+        variant: "destructive"
+      });
     }
   };
 
@@ -84,18 +121,34 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="password">Password</Label>
+                  <div className="flex items-center justify-between">
+                    <Label htmlFor="password">Password</Label>
+                    <button 
+                      type="button"
+                      onClick={() => setIsRecoveryOpen(true)}
+                      className="text-[10px] font-bold text-primary hover:text-accent transition-colors uppercase tracking-widest"
+                    >
+                      Forgot Password?
+                    </button>
+                  </div>
                   <div className="relative">
                     <Lock className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
                     <Input
                       id="password"
-                      type="password"
+                      type={showPassword ? "text" : "password"}
                       placeholder="••••"
-                      className="pl-10 h-12 bg-secondary/30"
+                      className="pl-10 pr-10 h-12 bg-secondary/30"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       required
                     />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-3 top-3 text-muted-foreground hover:text-foreground"
+                    >
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
                   </div>
                 </div>
               </CardContent>
@@ -111,6 +164,35 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
             Authorized Personnel Only
           </p>
         </div>
+
+        {/* Password Recovery Dialog */}
+        <Dialog open={isRecoveryOpen} onOpenChange={setIsRecoveryOpen}>
+          <DialogContent className="glass-panel border-border sm:max-w-[400px]">
+            <DialogHeader>
+              <DialogTitle className="font-headline flex items-center gap-2">
+                <KeyRound className="w-5 h-5 text-primary" />
+                Password Recovery
+              </DialogTitle>
+              <DialogDescription>
+                Enter your 4-digit Secret Recovery PIN to reset your terminal password.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="py-4">
+              <Label className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-2 block">Recovery PIN</Label>
+              <Input
+                type="password"
+                maxLength={4}
+                placeholder="0000"
+                className="text-center text-2xl tracking-[1em] h-14 font-headline bg-secondary/30 border-border"
+                value={enteredPin}
+                onChange={(e) => setEnteredPin(e.target.value.replace(/\D/g, ''))}
+              />
+            </div>
+            <DialogFooter>
+              <Button onClick={handleRecoverPassword} className="w-full rounded-xl">Reset Password to "123"</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
     );
   }
