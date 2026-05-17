@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect, useRef } from "react"
@@ -77,6 +78,7 @@ export default function InventoryPage() {
   const [isScannerOpen, setIsScannerOpen] = useState(false)
   const [isBarcodeViewOpen, setIsBarcodeViewOpen] = useState(false)
   const [viewingBarcodeItem, setViewingBarcodeItem] = useState<InventoryItem | null>(null)
+  const [barcodeDataUrl, setBarcodeDataUrl] = useState("")
   const [editingItem, setEditingItem] = useState<InventoryItem | null>(null)
   const [isMounted, setIsMounted] = useState(false)
   
@@ -107,38 +109,30 @@ export default function InventoryPage() {
     }
   }, [inventory, isMounted])
 
-  // Robust Barcode Rendering Effect
+  // Isolate JsBarcode generation from the DOM lifecycle
   useEffect(() => {
-    let timeoutId: NodeJS.Timeout;
-
-    if (isBarcodeViewOpen && viewingBarcodeItem?.barcode) {
-      // Use a timeout to ensure the DOM element with the ID exists within the Dialog Portal
-      timeoutId = setTimeout(() => {
-        try {
-          const barcodeElement = document.getElementById("barcode-svg");
-          if (barcodeElement && viewingBarcodeItem?.barcode) {
-            JsBarcode("#barcode-svg", viewingBarcodeItem.barcode, {
-              format: "CODE128",
-              width: 2.2,
-              height: 70,
-              displayValue: true,
-              fontSize: 16,
-              background: "transparent",
-              lineColor: "#000000",
-              margin: 10
-            });
-          }
-        } catch (err) {
-          console.error("JsBarcode Rendering Error:", err);
-          // Don't toast here as it might trigger recursive re-renders if not careful
-        }
-      }, 100);
+    if (viewingBarcodeItem?.barcode) {
+      try {
+        const canvas = document.createElement("canvas")
+        JsBarcode(canvas, viewingBarcodeItem.barcode, {
+          format: "CODE128",
+          width: 2,
+          height: 80,
+          displayValue: true,
+          fontSize: 16,
+          background: "#ffffff",
+          lineColor: "#000000",
+          margin: 10
+        })
+        setBarcodeDataUrl(canvas.toDataURL("image/png"))
+      } catch (err) {
+        console.error("JsBarcode generation failed", err)
+        setBarcodeDataUrl("")
+      }
+    } else {
+      setBarcodeDataUrl("")
     }
-
-    return () => {
-      if (timeoutId) clearTimeout(timeoutId);
-    };
-  }, [isBarcodeViewOpen, viewingBarcodeItem]);
+  }, [viewingBarcodeItem])
 
   // Cleanup scanner on unmount
   useEffect(() => {
@@ -228,14 +222,11 @@ export default function InventoryPage() {
   }
 
   const handlePrintBarcode = () => {
-    const barcodeSvg = document.getElementById("barcode-svg");
-    if (!viewingBarcodeItem?.barcode || !barcodeSvg) return
+    if (!viewingBarcodeItem || !barcodeDataUrl) return
     
     const printWindow = window.open('', '_blank')
     if (!printWindow) return
 
-    const svgHtml = barcodeSvg.outerHTML || ''
-    
     printWindow.document.write(`
       <html>
         <head>
@@ -244,16 +235,16 @@ export default function InventoryPage() {
             @page { size: 50mm 30mm; margin: 0; }
             body { margin: 0; display: flex; align-items: center; justify-content: center; height: 100vh; font-family: sans-serif; }
             .label { text-align: center; width: 48mm; height: 28mm; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-            .name { font-weight: bold; font-size: 10pt; margin-bottom: 2px; }
+            .name { font-weight: bold; font-size: 10pt; margin-bottom: 2px; line-height: 1.1; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
             .price { font-size: 9pt; margin-bottom: 4px; }
-            svg { max-width: 100%; height: auto; }
+            img { max-width: 100%; height: auto; display: block; margin: 0 auto; }
           </style>
         </head>
         <body>
           <div class="label">
             <div class="name">${viewingBarcodeItem.name}</div>
             <div class="price">Rs. ${viewingBarcodeItem.price.toLocaleString()}</div>
-            ${svgHtml}
+            <img src="${barcodeDataUrl}" />
           </div>
           <script>window.onload = () => { window.print(); setTimeout(() => window.close(), 500); }</script>
         </body>
@@ -423,7 +414,10 @@ export default function InventoryPage() {
 
       <Dialog open={isBarcodeViewOpen} onOpenChange={(open) => {
         setIsBarcodeViewOpen(open);
-        if (!open) setViewingBarcodeItem(null);
+        if (!open) {
+          setViewingBarcodeItem(null);
+          setBarcodeDataUrl("");
+        }
       }}>
         <DialogContent className="glass-panel border-border sm:max-w-[400px]">
           <DialogHeader>
@@ -433,15 +427,22 @@ export default function InventoryPage() {
           <div className="flex flex-col items-center justify-center p-8 bg-white rounded-2xl my-4 shadow-inner">
              <div className="text-black font-bold text-sm mb-1 text-center w-full truncate px-4">{viewingBarcodeItem?.name}</div>
              <div className="text-black font-medium text-xs mb-4">Rs. {viewingBarcodeItem?.price.toLocaleString()}</div>
-             <div className="bg-white p-2">
-                <svg id="barcode-svg" className="max-w-full"></svg>
+             <div className="bg-white p-2 min-h-[100px] flex items-center justify-center">
+                {barcodeDataUrl ? (
+                  <img src={barcodeDataUrl} alt="Barcode" className="max-w-full h-auto" />
+                ) : (
+                  <div className="flex flex-col items-center gap-2 text-zinc-400">
+                    <Loader2 className="w-6 h-6 animate-spin" />
+                    <span className="text-[10px] italic">Generating code...</span>
+                  </div>
+                )}
              </div>
              <p className="text-[9px] text-zinc-400 mt-4 font-bold tracking-widest uppercase">NanoFix Mobile Solution</p>
           </div>
 
           <DialogFooter className="flex flex-col sm:flex-row gap-3">
             <Button variant="outline" onClick={() => setIsBarcodeViewOpen(false)} className="flex-1 rounded-xl">Close</Button>
-            <Button onClick={handlePrintBarcode} className="flex-1 gap-2 rounded-xl">
+            <Button onClick={handlePrintBarcode} className="flex-1 gap-2 rounded-xl" disabled={!barcodeDataUrl}>
               <Printer className="w-4 h-4" /> Print Sticker
             </Button>
           </DialogFooter>
@@ -553,5 +554,24 @@ export default function InventoryPage() {
         </div>
       </div>
     </div>
+  )
+}
+
+function Loader2(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg
+      {...props}
+      xmlns="http://www.w3.org/2000/svg"
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+    </svg>
   )
 }
