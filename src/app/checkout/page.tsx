@@ -13,7 +13,8 @@ import {
   Receipt,
   UserPlus,
   Send,
-  MessageSquare
+  MessageSquare,
+  FileText
 } from "lucide-react"
 import { 
   Card, 
@@ -29,6 +30,8 @@ import { Separator } from "@/components/ui/separator"
 import { Badge } from "@/components/ui/badge"
 import { Label } from "@/components/ui/label"
 import { useToast } from "@/hooks/use-toast"
+import { jsPDF } from "jspdf"
+import "jspdf-autotable"
 
 const quickProducts = [
   { id: 1, name: "Tempered Glass (Generic)", price: 1500, category: "Screen" },
@@ -72,17 +75,99 @@ export default function CheckoutPage() {
   const tax = subtotal * 0.08
   const total = subtotal + tax
 
+  const generatePDFReceipt = () => {
+    const doc = new jsPDF()
+    const shopName = "NanoFix Mobile Solution"
+    const date = new Date().toLocaleString()
+    const invoiceNo = `INV-${Math.floor(100000 + Math.random() * 900000)}`
+
+    // Header
+    doc.setFontSize(22)
+    doc.setTextColor(63, 107, 245) // Primary color
+    doc.text(shopName, 105, 20, { align: "center" })
+    
+    doc.setFontSize(10)
+    doc.setTextColor(100)
+    doc.text("Official Mobile Repair & Accessories Receipt", 105, 28, { align: "center" })
+    
+    doc.setDrawColor(200)
+    doc.line(10, 35, 200, 35)
+
+    // Invoice Info
+    doc.setFontSize(12)
+    doc.setTextColor(0)
+    doc.text(`Invoice No: ${invoiceNo}`, 10, 45)
+    doc.text(`Date: ${date}`, 10, 52)
+    doc.text(`Customer: ${customerName || "Valued Guest"}`, 10, 59)
+    if (customerPhone) doc.text(`Phone: ${customerPhone}`, 10, 66)
+
+    // Table
+    const tableData = cart.map(item => [
+      item.name,
+      item.qty.toString(),
+      `Rs. ${item.price.toLocaleString()}`,
+      `Rs. ${(item.price * item.qty).toLocaleString()}`
+    ])
+
+    ;(doc as any).autoTable({
+      startY: 75,
+      head: [['Item Name', 'Qty', 'Unit Price', 'Amount']],
+      body: tableData,
+      theme: 'striped',
+      headStyles: { fillColor: [63, 107, 245] },
+      margin: { top: 75 },
+    })
+
+    const finalY = (doc as any).lastAutoTable.finalY + 10
+
+    // Totals
+    doc.setFontSize(11)
+    doc.text(`Subtotal: Rs. ${subtotal.toLocaleString()}`, 140, finalY)
+    doc.text(`Tax (8%): Rs. ${tax.toLocaleString()}`, 140, finalY + 7)
+    doc.setFontSize(14)
+    doc.setFont("helvetica", "bold")
+    doc.text(`TOTAL DUE: Rs. ${total.toLocaleString()}`, 140, finalY + 17)
+
+    // Footer
+    doc.setFont("helvetica", "normal")
+    doc.setFontSize(10)
+    doc.setTextColor(150)
+    doc.text("Thank you for choosing NanoFix Mobile Solution!", 105, 280, { align: "center" })
+    doc.text("Visit us again for quality mobile repairs.", 105, 285, { align: "center" })
+
+    doc.save(`${invoiceNo}_Receipt.pdf`)
+  }
+
   const handleCheckout = (sendWhatsApp: boolean = false) => {
     if (cart.length === 0) return
     
-    const invoiceSummary = cart.map(item => `${item.name} (x${item.qty}) - Rs. ${(item.price * item.qty).toLocaleString()}`).join('\n')
-    const message = `*NanoFix Mobile Solution - Invoice*\n\nCustomer: ${customerName || 'Valued Guest'}\n\nItems:\n${invoiceSummary}\n\n*Total Amount: Rs. ${total.toLocaleString()}*\n\nThank you for choosing NanoFix! 📱`
+    const shopName = "NanoFix Mobile Solution"
+    const date = new Date().toLocaleDateString()
+    const invoiceNo = `INV-${Math.floor(1000 + Math.random() * 9000)}`
+    
+    const invoiceSummary = cart.map(item => `• *${item.name}* (x${item.qty}) \n  _Rs. ${(item.price * item.qty).toLocaleString()}_`).join('\n')
+    
+    const message = `*${shopName} - OFFICIAL INVOICE*\n` +
+      `-------------------------------------------\n` +
+      `*Receipt ID:* ${invoiceNo}\n` +
+      `*Date:* ${date}\n` +
+      `*Customer:* ${customerName || 'Valued Guest'}\n` +
+      `-------------------------------------------\n` +
+      `*ITEMS:*\n${invoiceSummary}\n` +
+      `-------------------------------------------\n` +
+      `*SUBTOTAL:* Rs. ${subtotal.toLocaleString()}\n` +
+      `*TAX (8%):* Rs. ${tax.toLocaleString()}\n` +
+      `*TOTAL DUE:* Rs. ${total.toLocaleString()}\n` +
+      `-------------------------------------------\n` +
+      `_Thank you for your business!_\n` +
+      `_For support, contact our station #01._\n` +
+      `_PDF Receipt available upon request._`
 
     if (sendWhatsApp) {
       if (!customerPhone) {
         toast({
           title: "Phone Required",
-          description: "Please enter a phone number to share via WhatsApp.",
+          description: "Please enter a WhatsApp phone number.",
           variant: "destructive"
         })
         return
@@ -92,9 +177,12 @@ export default function CheckoutPage() {
       window.open(whatsappUrl, '_blank')
     }
 
+    // Always generate PDF for the user's records during checkout flow
+    generatePDFReceipt()
+
     toast({
-      title: "Invoice Generated",
-      description: `Bill for ${customerName || 'Guest'} has been processed. Total: Rs. ${total.toLocaleString()}`,
+      title: "Invoice Finalized",
+      description: `Receipt for ${customerName || 'Guest'} generated. PDF downloading...`,
     })
 
     setCart([])
@@ -257,7 +345,7 @@ export default function CheckoutPage() {
               onClick={() => handleCheckout(false)}
               disabled={cart.length === 0}
             >
-              <Receipt className="w-4 h-4" /> Print Receipt Only
+              <FileText className="w-4 h-4" /> Save PDF & Print
             </Button>
           </CardFooter>
         </Card>
