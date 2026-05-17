@@ -17,7 +17,9 @@ import {
   Trash2,
   Search,
   User,
-  Phone
+  Phone,
+  MessageSquare,
+  Share2
 } from "lucide-react"
 import { generateRepairEstimate, type GenerateRepairEstimateOutput } from "@/ai/flows/generate-repair-estimate"
 import { Button } from "@/components/ui/button"
@@ -62,6 +64,7 @@ import {
 interface RepairJob {
   id: string
   customerName: string
+  customerPhone: string
   deviceModel: string
   issue: string
   status: 'Pending' | 'In-Progress' | 'Completed'
@@ -83,6 +86,7 @@ export default function RepairCenterPage() {
   const [isJobDialogOpen, setIsJobDialogOpen] = useState(false)
   const [newJob, setNewJob] = useState<Partial<RepairJob>>({
     customerName: "",
+    customerPhone: "",
     deviceModel: "",
     issue: "",
     status: "Pending"
@@ -134,7 +138,7 @@ export default function RepairCenterPage() {
   }
 
   const handleAddJob = () => {
-    if (!newJob.customerName || !newJob.deviceModel || !newJob.issue) {
+    if (!newJob.customerName || !newJob.deviceModel || !newJob.issue || !newJob.customerPhone) {
       toast({
         title: "Missing Information",
         description: "Please fill in all customer and device details.",
@@ -147,6 +151,7 @@ export default function RepairCenterPage() {
     const jobToAdd: RepairJob = {
       id: jobId,
       customerName: newJob.customerName!,
+      customerPhone: newJob.customerPhone!,
       deviceModel: newJob.deviceModel!,
       issue: newJob.issue!,
       status: (newJob.status as any) || 'Pending',
@@ -154,11 +159,51 @@ export default function RepairCenterPage() {
     }
 
     setJobs([jobToAdd, ...jobs])
-    setNewJob({ customerName: "", deviceModel: "", issue: "", status: "Pending" })
+    setNewJob({ customerName: "", customerPhone: "", deviceModel: "", issue: "", status: "Pending" })
     setIsJobDialogOpen(false)
     toast({
       title: "Repair Job Logged",
       description: `Job ${jobId} has been added to the tracker.`,
+    })
+  }
+
+  const handleSendStatusWhatsApp = (job: RepairJob) => {
+    if (!job.customerPhone) {
+      toast({
+        title: "Missing Number",
+        description: "No phone number found for this customer.",
+        variant: "destructive"
+      })
+      return
+    }
+
+    // Formatting Phone Number (0 -> 94)
+    let formattedPhone = job.customerPhone.replace(/\D/g, '')
+    if (formattedPhone.startsWith('0')) {
+      formattedPhone = '94' + formattedPhone.substring(1)
+    }
+
+    const shopName = "NanoFix Mobile Solution"
+    const tcClause = "කරුණාකර දුරකථනය සාදා නිමවා දැනුම් දී මාසයක් ඇතුලත රැගෙන යන්න. ඉන් පසු සිදුවන කිසිදු හානියකට හෝ නැතිවීමකට ආයතනය වගකියනු නොලැබේ. / Please collect your device within 1 month after notification. We are not responsible for devices left over 30 days."
+    
+    const message = `*${shopName} - REPAIR UPDATE*\n` +
+      `-------------------------------------------\n` +
+      `*Job ID:* ${job.id}\n` +
+      `*Device:* ${job.deviceModel}\n` +
+      `*Status:* IN-PROGRESS 🛠️\n` +
+      `-------------------------------------------\n` +
+      `Hello ${job.customerName}, your device repair is currently in progress. We will notify you once it's completed.\n` +
+      `-------------------------------------------\n` +
+      `*Terms & Conditions:*\n` +
+      `_${tcClause}_`
+
+    const encodedMessage = encodeURIComponent(message)
+    const whatsappUrl = `https://wa.me/${formattedPhone}?text=${encodedMessage}`
+    window.open(whatsappUrl, '_blank')
+    
+    toast({
+      title: "Status Shared",
+      description: "WhatsApp message has been triggered.",
     })
   }
 
@@ -214,6 +259,18 @@ export default function RepairCenterPage() {
                     className="pl-10 bg-secondary/30 border-border"
                     value={newJob.customerName}
                     onChange={(e) => setNewJob({...newJob, customerName: e.target.value})}
+                  />
+                </div>
+              </div>
+              <div className="grid gap-2">
+                <Label>WhatsApp Number</Label>
+                <div className="relative">
+                  <Phone className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
+                  <Input 
+                    placeholder="e.g. 0771234567" 
+                    className="pl-10 bg-secondary/30 border-border"
+                    value={newJob.customerPhone}
+                    onChange={(e) => setNewJob({...newJob, customerPhone: e.target.value})}
                   />
                 </div>
               </div>
@@ -319,14 +376,29 @@ export default function RepairCenterPage() {
                       </DropdownMenu>
                     </CardHeader>
                     <CardContent className="space-y-4">
-                      <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                        <User className="w-4 h-4" />
-                        <span className="font-medium text-foreground">{job.customerName}</span>
+                      <div className="flex flex-col gap-1">
+                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                          <User className="w-4 h-4" />
+                          <span className="font-medium text-foreground">{job.customerName}</span>
+                        </div>
+                        <div className="flex items-center gap-2 text-[10px] text-muted-foreground ml-6">
+                           <Phone className="w-3 h-3" /> {job.customerPhone}
+                        </div>
                       </div>
                       <div className="bg-secondary/30 p-3 rounded-xl min-h-[60px]">
                         <p className="text-[10px] text-muted-foreground mb-1 font-bold uppercase tracking-widest">Fault Details</p>
                         <p className="text-sm line-clamp-2 italic">"{job.issue}"</p>
                       </div>
+                      
+                      {job.status === 'In-Progress' && (
+                         <Button 
+                            className="w-full h-9 text-xs gap-2 bg-[#25D366] hover:bg-[#128C7E] text-white rounded-lg border-none"
+                            onClick={() => handleSendStatusWhatsApp(job)}
+                          >
+                            <MessageSquare className="w-3.5 h-3.5" /> Send In-Progress via WhatsApp
+                          </Button>
+                      )}
+
                       <div className="flex justify-between items-center pt-2">
                         <Badge className={`status-badge border-none ${
                           job.status === 'Completed' ? 'bg-accent/20 text-accent' : 
