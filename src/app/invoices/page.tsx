@@ -14,7 +14,8 @@ import {
   Clock,
   User,
   MoreVertical,
-  Download
+  Download,
+  Trash2
 } from "lucide-react"
 import { 
   Table, 
@@ -51,17 +52,28 @@ export default function InvoicesPage() {
     inv.customer.toLowerCase().includes(searchTerm.toLowerCase())
   )
 
-  const handleShareWhatsApp = (invoiceId: string) => {
-    toast({
-      title: "WhatsApp Share Triggered",
-      description: `Sending PDF link for ${invoiceId} to customer...`,
-    })
+  const handleShareWhatsApp = (invoice: any) => {
+    if (!invoice.phone) {
+      toast({
+        title: "No Phone Number",
+        description: "This invoice doesn't have a contact number.",
+        variant: "destructive"
+      })
+      return
+    }
+    const message = `*NanoFix Mobile Solution - Receipt Reminder*\nInvoice ID: ${invoice.id}\nCustomer: ${invoice.customer}\nTotal: Rs. ${invoice.amount.toLocaleString()}`
+    const encodedMessage = encodeURIComponent(message)
+    const whatsappUrl = `https://wa.me/${invoice.phone.replace(/\D/g, '')}?text=${encodedMessage}`
+    window.open(whatsappUrl, '_blank')
   }
 
-  const handleDownloadPDF = (invoiceId: string) => {
-     toast({
-      title: "PDF Generating",
-      description: `Downloading invoice ${invoiceId}...`,
+  const handleDeleteInvoice = (id: string) => {
+    const updated = invoices.filter(inv => inv.id !== id)
+    setInvoices(updated)
+    localStorage.setItem("nanofix_invoices", JSON.stringify(updated))
+    toast({
+      title: "Invoice Removed",
+      description: `Record ${id} has been deleted from history.`,
     })
   }
 
@@ -126,9 +138,12 @@ export default function InvoicesPage() {
                       <TableCell>
                         <div className="flex items-center gap-2">
                           <div className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center text-[10px] font-bold">
-                            {inv.customer.split(' ').map((n: string) => n[0]).join('')}
+                            {inv.customer ? inv.customer.split(' ').map((n: string) => n[0]).join('') : "G"}
                           </div>
-                          <span className="font-medium text-sm">{inv.customer}</span>
+                          <div className="flex flex-col">
+                            <span className="font-medium text-sm">{inv.customer || "Guest"}</span>
+                            <span className="text-[10px] text-muted-foreground">{inv.phone || "No contact"}</span>
+                          </div>
                         </div>
                       </TableCell>
                       <TableCell className="text-muted-foreground text-sm">{inv.date}</TableCell>
@@ -145,23 +160,20 @@ export default function InvoicesPage() {
                           <Button 
                             variant="ghost" 
                             size="icon" 
-                            className="h-8 w-8 hover:bg-primary/10 hover:text-primary transition-colors"
-                            onClick={() => handleDownloadPDF(inv.id)}
-                            title="Download PDF"
+                            className="h-8 w-8 hover:bg-[#25D366]/10 hover:text-[#25D366] transition-colors"
+                            onClick={() => handleShareWhatsApp(inv)}
+                            title="Resend WhatsApp"
                           >
-                            <Download className="w-4 h-4" />
+                            <Share2 className="w-4 h-4" />
                           </Button>
                           <Button 
                             variant="ghost" 
                             size="icon" 
-                            className="h-8 w-8 hover:bg-[#25D366]/10 hover:text-[#25D366] transition-colors"
-                            onClick={() => handleShareWhatsApp(inv.id)}
-                            title="Share via WhatsApp"
+                            className="h-8 w-8 hover:bg-destructive/10 hover:text-destructive"
+                            onClick={() => handleDeleteInvoice(inv.id)}
+                            title="Delete"
                           >
-                            <Share2 className="w-4 h-4" />
-                          </Button>
-                          <Button variant="ghost" size="icon" className="h-8 w-8">
-                            <MoreVertical className="w-4 h-4" />
+                            <Trash2 className="w-4 h-4" />
                           </Button>
                         </div>
                       </TableCell>

@@ -151,10 +151,21 @@ export default function CheckoutPage() {
     const shopName = "NanoFix Mobile Solution"
     const dateObj = new Date()
     const date = dateObj.toLocaleDateString()
-    const invoiceNo = `INV-${Math.floor(1000 + Math.random() * 9000)}`
+    
+    // Auto-increment Invoice ID Logic
+    const savedInvoices = JSON.parse(localStorage.getItem("nanofix_invoices") || "[]")
+    let nextIdNumber = 1
+    if (savedInvoices.length > 0) {
+      // Find the highest number in existing INV-XXX formats
+      const ids = savedInvoices.map((inv: any) => {
+        const numPart = inv.id.replace('INV-', '')
+        return parseInt(numPart) || 0
+      })
+      nextIdNumber = Math.max(...ids) + 1
+    }
+    const invoiceNo = `INV-${String(nextIdNumber).padStart(3, '0')}`
     
     // Save to LocalStorage history
-    const savedInvoices = JSON.parse(localStorage.getItem("nanofix_invoices") || "[]")
     const newInvoice = {
       id: invoiceNo,
       customer: customerName || "Guest",
@@ -162,9 +173,10 @@ export default function CheckoutPage() {
       date: dateObj.toISOString().split('T')[0],
       amount: total,
       status: "Paid",
-      method: sendWhatsApp ? "WhatsApp Pay" : "Cash"
+      method: sendWhatsApp ? "WhatsApp" : "Cash"
     }
-    localStorage.setItem("nanofix_invoices", JSON.stringify([newInvoice, ...savedInvoices]))
+    const updatedInvoices = [newInvoice, ...savedInvoices]
+    localStorage.setItem("nanofix_invoices", JSON.stringify(updatedInvoices))
 
     // Update Inventory stock
     const savedInventory = JSON.parse(localStorage.getItem("nanofix_inventory") || "[]")
@@ -214,9 +226,10 @@ export default function CheckoutPage() {
 
     toast({
       title: "Invoice Finalized",
-      description: `Receipt for ${customerName || 'Guest'} generated. PDF downloading...`,
+      description: `Receipt ${invoiceNo} generated for ${customerName || 'Guest'}.`,
     })
 
+    // Clear cart and customer info
     setCart([])
     setCustomerName("")
     setCustomerPhone("")
