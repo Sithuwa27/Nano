@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect, useRef } from "react"
@@ -463,6 +464,7 @@ export default function InventoryPage() {
                       type="number" 
                       className="bg-secondary/50 border-border" 
                       value={formData.stock}
+                      onFocus={(e) => e.target.select()}
                       onChange={(e) => setFormData({ ...formData, stock: parseInt(e.target.value) || 0 })}
                     />
                   </div>
@@ -475,6 +477,7 @@ export default function InventoryPage() {
                     step="1" 
                     className="bg-secondary/50 border-border" 
                     value={formData.price}
+                    onFocus={(e) => e.target.select()}
                     onChange={(e) => setFormData({ ...formData, price: parseInt(e.target.value) || 0 })}
                   />
                 </div>
