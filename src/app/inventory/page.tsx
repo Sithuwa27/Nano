@@ -76,6 +76,7 @@ export default function InventoryPage() {
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [isScannerOpen, setIsScannerOpen] = useState(false)
   const [editingItem, setEditingItem] = useState<InventoryItem | null>(null)
+  const [selectedItemForLabel, setSelectedItemForLabel] = useState<InventoryItem | null>(null)
   const [isMounted, setIsMounted] = useState(false)
   
   const scannerRef = useRef<Html5Qrcode | null>(null)
@@ -105,7 +106,7 @@ export default function InventoryPage() {
     }
   }, [inventory, isMounted])
 
-  // Handle Scanner State Cleanup separately from Dialog trigger to avoid recursive state issues
+  // Handle Scanner State Cleanup
   useEffect(() => {
     if (!isScannerOpen && scannerRef.current && scannerRef.current.isScanning) {
       scannerRef.current.stop().catch(() => {});
@@ -226,6 +227,10 @@ export default function InventoryPage() {
     }, 500)
   }
 
+  const handlePrintSticker = () => {
+    window.print()
+  }
+
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
@@ -237,96 +242,157 @@ export default function InventoryPage() {
           <Button variant="outline" className="flex-1 md:flex-none gap-2 rounded-xl" onClick={startScanner}>
             <Camera className="w-4 h-4" /> Scan
           </Button>
-          <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-            <DialogTrigger asChild>
-              <Button onClick={handleOpenAddDialog} className="flex-1 md:flex-none gap-2 rounded-xl">
-                <Plus className="w-4 h-4" /> Add Item
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="glass-panel border-border sm:max-w-[425px]">
-              <DialogHeader>
-                <DialogTitle>{editingItem ? "Edit Item" : "Add Item"}</DialogTitle>
-                <DialogDescription>Enter product details and stock information.</DialogDescription>
-              </DialogHeader>
-              <div className="grid gap-4 py-4">
-                <div className="grid gap-2">
-                  <Label>Item Name</Label>
-                  <Input 
-                    placeholder="e.g. iPhone 15 Pro Case" 
-                    className="bg-secondary/50" 
-                    value={formData.name}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  />
-                </div>
-                <div className="grid gap-2">
-                  <Label>Barcode / SKU</Label>
-                  <div className="flex gap-2">
-                    <div className="relative flex-1">
-                      <Barcode className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
-                      <Input 
-                        placeholder="Scan or enter code..." 
-                        className="pl-10 bg-secondary/50" 
-                        value={formData.barcode}
-                        onChange={(e) => setFormData({ ...formData, barcode: e.target.value })}
-                      />
-                    </div>
-                    <Button variant="secondary" size="icon" onClick={handleGenerateBarcode} title="Generate Code">
-                      <Wand2 className="w-4 h-4" />
-                    </Button>
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="grid gap-2">
-                    <Label>Category</Label>
-                    <Select value={formData.category} onValueChange={(val) => setFormData({ ...formData, category: val })}>
-                      <SelectTrigger className="bg-secondary/50">
-                        <SelectValue placeholder="Category" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="Cases">Cases</SelectItem>
-                        <SelectItem value="Chargers">Chargers</SelectItem>
-                        <SelectItem value="Cables / Hubs">Cables / Hubs</SelectItem>
-                        <SelectItem value="Audio / Bluetooth">Audio / Bluetooth</SelectItem>
-                        <SelectItem value="Storage / Memory">Storage / Memory</SelectItem>
-                        <SelectItem value="Repair Parts">Repair Parts</SelectItem>
-                        <SelectItem value="Tools / Consumables">Tools / Consumables</SelectItem>
-                        <SelectItem value="Back Glass / Housing">Back Glass / Housing</SelectItem>
-                        <SelectItem value="Other Accessories">Other Accessories</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="grid gap-2">
-                    <Label>Stock</Label>
-                    <Input 
-                      type="number" 
-                      placeholder="0"
-                      className="bg-secondary/50" 
-                      value={formData.stock}
-                      onFocus={(e) => e.target.select()}
-                      onChange={(e) => setFormData({ ...formData, stock: e.target.value === "" ? "" : parseInt(e.target.value) || 0 })}
-                    />
-                  </div>
-                </div>
-                <div className="grid gap-2">
-                  <Label>Unit Price (Rs.)</Label>
-                  <Input 
-                    type="number" 
-                    placeholder="0"
-                    className="bg-secondary/50" 
-                    value={formData.price}
-                    onFocus={(e) => e.target.select()}
-                    onChange={(e) => setFormData({ ...formData, price: e.target.value === "" ? "" : parseInt(e.target.value) || 0 })}
-                  />
-                </div>
-              </div>
-              <DialogFooter>
-                <Button className="w-full" onClick={handleSaveItem}>{editingItem ? "Update" : "Save"}</Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
+          <Button onClick={handleOpenAddDialog} className="flex-1 md:flex-none gap-2 rounded-xl">
+            <Plus className="w-4 h-4" /> Add Item
+          </Button>
         </div>
       </div>
 
+      {/* Add/Edit Dialog */}
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <DialogContent className="glass-panel border-border sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>{editingItem ? "Edit Item" : "Add Item"}</DialogTitle>
+            <DialogDescription>Enter product details and stock information.</DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="grid gap-2">
+              <Label>Item Name</Label>
+              <Input 
+                placeholder="e.g. iPhone 15 Pro Case" 
+                className="bg-secondary/50" 
+                value={formData.name}
+                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+              />
+            </div>
+            <div className="grid gap-2">
+              <Label>Barcode / SKU</Label>
+              <div className="flex gap-2">
+                <div className="relative flex-1">
+                  <Barcode className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
+                  <Input 
+                    placeholder="Scan or enter code..." 
+                    className="pl-10 bg-secondary/50" 
+                    value={formData.barcode}
+                    onChange={(e) => setFormData({ ...formData, barcode: e.target.value })}
+                  />
+                </div>
+                <Button variant="secondary" size="icon" onClick={handleGenerateBarcode} title="Generate Code">
+                  <Wand2 className="w-4 h-4" />
+                </Button>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="grid gap-2">
+                <Label>Category</Label>
+                <Select value={formData.category} onValueChange={(val) => setFormData({ ...formData, category: val })}>
+                  <SelectTrigger className="bg-secondary/50">
+                    <SelectValue placeholder="Category" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Cases">Cases</SelectItem>
+                    <SelectItem value="Chargers">Chargers</SelectItem>
+                    <SelectItem value="Cables / Hubs">Cables / Hubs</SelectItem>
+                    <SelectItem value="Audio / Bluetooth">Audio / Bluetooth</SelectItem>
+                    <SelectItem value="Storage / Memory">Storage / Memory</SelectItem>
+                    <SelectItem value="Repair Parts">Repair Parts</SelectItem>
+                    <SelectItem value="Tools / Consumables">Tools / Consumables</SelectItem>
+                    <SelectItem value="Back Glass / Housing">Back Glass / Housing</SelectItem>
+                    <SelectItem value="Other Accessories">Other Accessories</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="grid gap-2">
+                <Label>Stock</Label>
+                <Input 
+                  type="number" 
+                  placeholder="0"
+                  className="bg-secondary/50" 
+                  value={formData.stock}
+                  onFocus={(e) => e.target.select()}
+                  onChange={(e) => setFormData({ ...formData, stock: e.target.value === "" ? "" : parseInt(e.target.value) || 0 })}
+                />
+              </div>
+            </div>
+            <div className="grid gap-2">
+              <Label>Unit Price (Rs.)</Label>
+              <Input 
+                type="number" 
+                placeholder="0"
+                className="bg-secondary/50" 
+                value={formData.price}
+                onFocus={(e) => e.target.select()}
+                onChange={(e) => setFormData({ ...formData, price: e.target.value === "" ? "" : parseInt(e.target.value) || 0 })}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button className="w-full" onClick={handleSaveItem}>{editingItem ? "Update" : "Save"}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Label & Barcode Modal */}
+      <Dialog open={!!selectedItemForLabel} onOpenChange={(open) => !open && setSelectedItemForLabel(null)}>
+        <DialogContent className="sm:max-w-[400px] glass-panel border-border p-0 overflow-hidden">
+          <div className="p-4 bg-secondary/50 border-b border-border flex justify-between items-center no-print">
+            <h3 className="font-headline font-bold flex items-center gap-2"><Eye className="w-4 h-4" /> Item Label & Barcode</h3>
+            <Button variant="ghost" size="icon" onClick={() => setSelectedItemForLabel(null)}><X className="w-4 h-4" /></Button>
+          </div>
+          <div className="p-8 flex flex-col items-center justify-center gap-6 bg-white" id="sticker-print-area">
+            <style dangerouslySetInnerHTML={{ __html: `
+              @media print {
+                body * { visibility: hidden !important; }
+                #sticker-print-area, #sticker-print-area * { visibility: visible !important; }
+                #sticker-print-area {
+                  position: fixed !important;
+                  left: 0 !important;
+                  top: 0 !important;
+                  width: 50mm !important;
+                  height: 30mm !important;
+                  padding: 5mm !important;
+                  background: white !important;
+                  color: black !important;
+                  display: flex !important;
+                  flex-direction: column !important;
+                  align-items: center !important;
+                  justify-content: center !important;
+                  border: none !important;
+                }
+                .no-print { display: none !important; }
+              }
+            `}} />
+            <div className="text-center space-y-1 text-black">
+              <h4 className="font-bold text-lg leading-tight">{selectedItemForLabel?.name}</h4>
+              <p className="font-headline font-bold text-black text-xl">Rs. {selectedItemForLabel?.price.toLocaleString()}</p>
+            </div>
+            
+            {selectedItemForLabel?.barcode ? (
+              <div className="flex flex-col items-center">
+                <img 
+                  src={`https://bwipjs-api.metafloor.com/?bcid=code128&text=${selectedItemForLabel.barcode}&scale=2&rotate=N&includetext=true`}
+                  alt="Barcode"
+                  className="max-w-full h-auto"
+                />
+              </div>
+            ) : (
+              <div className="p-4 border-2 border-dashed border-zinc-200 rounded-xl text-zinc-400 italic text-sm no-print">
+                No barcode assigned.
+              </div>
+            )}
+            
+            <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mt-2">NanoFix Mobile Solution</p>
+          </div>
+          <div className="p-4 bg-secondary/30 border-t border-border flex gap-2 no-print">
+            <Button variant="outline" className="flex-1 rounded-xl" onClick={() => setSelectedItemForLabel(null)}>Close</Button>
+            <Button className="flex-1 gap-2 rounded-xl" onClick={handlePrintSticker} disabled={!selectedItemForLabel?.barcode}>
+              <Printer className="w-4 h-4" /> Print Sticker
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Scanner Dialog */}
       <Dialog open={isScannerOpen} onOpenChange={setIsScannerOpen}>
         <DialogContent className="glass-panel border-border sm:max-w-[500px] p-0 overflow-hidden">
           <div className="p-4 bg-primary flex justify-between items-center text-primary-foreground">
@@ -402,11 +468,12 @@ export default function InventoryPage() {
               ) : filteredInventory.map((item) => (
                 <TableRow 
                   key={item.id} 
-                  className="border-border hover:bg-secondary/20 transition-colors cursor-default"
+                  className="border-border hover:bg-secondary/20 transition-colors cursor-pointer group"
+                  onClick={() => setSelectedItemForLabel(item)}
                 >
                   <TableCell>
                     <div className="flex flex-col">
-                      <span className="font-bold text-sm">{item.name}</span>
+                      <span className="font-bold text-sm group-hover:text-primary transition-colors">{item.name}</span>
                       <div className="flex items-center gap-2">
                         <span className="text-[10px] text-muted-foreground font-bold">{item.id}</span>
                         {item.barcode && <div className="text-[10px] text-accent flex items-center gap-1 font-bold"><Barcode className="w-3 h-3" /> {item.barcode}</div>}
@@ -414,19 +481,22 @@ export default function InventoryPage() {
                     </div>
                   </TableCell>
                   <TableCell><Badge variant="outline">{item.category}</Badge></TableCell>
-                  <TableCell className="text-right font-headline font-bold">Rs. {item.price.toLocaleString()}</TableCell>
+                  <TableCell className="text-right font-headline font-bold text-accent">Rs. {item.price.toLocaleString()}</TableCell>
                   <TableCell className="text-center">{item.stock}</TableCell>
                   <TableCell>
                     <Badge className={`status-badge border-none ${item.status === 'In Stock' ? 'bg-accent/20 text-accent' : item.status === 'Low Stock' ? 'bg-primary/20 text-primary' : 'bg-destructive/20 text-destructive'}`}>
                       {item.status}
                     </Badge>
                   </TableCell>
-                  <TableCell>
+                  <TableCell onClick={(e) => e.stopPropagation()}>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full"><MoreVertical className="w-4 h-4" /></Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end" className="glass-panel border-border w-44">
+                        <DropdownMenuItem className="gap-2 cursor-pointer" onClick={() => setSelectedItemForLabel(item)}>
+                          <Eye className="w-3.5 h-3.5" /> View Label
+                        </DropdownMenuItem>
                         <DropdownMenuItem className="gap-2 cursor-pointer" onClick={() => handleOpenEditDialog(item)}>
                           <Edit2 className="w-3.5 h-3.5" /> Edit
                         </DropdownMenuItem>
