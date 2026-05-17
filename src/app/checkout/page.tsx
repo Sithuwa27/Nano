@@ -1,6 +1,7 @@
+
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import { 
   ShoppingCart, 
   Trash2, 
@@ -14,7 +15,10 @@ import {
   UserPlus,
   Send,
   MessageSquare,
-  FileText
+  FileText,
+  Camera,
+  Barcode,
+  X
 } from "lucide-react"
 import { 
   Card, 
@@ -30,8 +34,15 @@ import { Separator } from "@/components/ui/separator"
 import { Badge } from "@/components/ui/badge"
 import { Label } from "@/components/ui/label"
 import { useToast } from "@/hooks/use-toast"
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogHeader, 
+  DialogTitle 
+} from "@/components/ui/dialog"
 import { jsPDF } from "jspdf"
 import "jspdf-autotable"
+import { Html5Qrcode, Html5QrcodeSupportedFormats } from "html5-qrcode"
 
 const DEFAULT_FOOTER = "_Thank you for your business!_\n_For support, contact our station #01._\n_PDF Receipt available upon request._"
 
@@ -43,6 +54,10 @@ export default function CheckoutPage() {
   const [discount, setDiscount] = useState<number | string>("")
   const [catalog, setCatalog] = useState<any[]>([])
   const [isMounted, setIsMounted] = useState(false)
+  
+  // Scanner State
+  const [isScannerOpen, setIsScannerOpen] = useState(false)
+  const scannerRef = useRef<Html5Qrcode | null>(null)
 
   useEffect(() => {
     const savedInventory = localStorage.getItem("nanofix_inventory")
@@ -53,6 +68,13 @@ export default function CheckoutPage() {
     }
     setIsMounted(true)
   }, [])
+
+  // Handle Scanner State Cleanup
+  useEffect(() => {
+    if (!isScannerOpen && scannerRef.current && scannerRef.current.isScanning) {
+      scannerRef.current.stop().catch(() => {});
+    }
+  }, [isScannerOpen])
 
   const addToCart = (product: any) => {
     const existing = cart.find(item => item.id === product.id)
@@ -80,6 +102,58 @@ export default function CheckoutPage() {
   const subtotal = cart.reduce((acc, item) => acc + (item.price * item.qty), 0)
   const discountVal = Number(discount) || 0
   const total = Math.max(0, subtotal - discountVal)
+
+  const startScanner = async () => {
+    setIsScannerOpen(true)
+    setTimeout(async () => {
+      try {
+        const readerElement = document.getElementById("checkout-reader")
+        if (!readerElement) return
+
+        const html5QrCode = new Html5Qrcode("checkout-reader", {
+          verbose: false,
+          formatsToSupport: [
+            Html5QrcodeSupportedFormats.CODE_128,
+            Html5QrcodeSupportedFormats.CODE_39,
+            Html5QrcodeSupportedFormats.EAN_13,
+            Html5QrcodeSupportedFormats.QR_CODE,
+          ]
+        })
+        scannerRef.current = html5QrCode
+        
+        await html5QrCode.start(
+          { facingMode: "environment" },
+          { fps: 20, qrbox: { width: 350, height: 150 } },
+          (decodedText) => {
+            // Find item in catalog
+            const foundItem = catalog.find(item => 
+              (item.barcode && item.barcode === decodedText) || 
+              item.id === decodedText
+            )
+
+            if (foundItem) {
+              addToCart(foundItem)
+              toast({ 
+                title: "Item Added", 
+                description: `${foundItem.name} added to cart.` 
+              })
+              setIsScannerOpen(false)
+            } else {
+              toast({ 
+                title: "Not Found", 
+                description: `Code ${decodedText} doesn't match any inventory items.`,
+                variant: "destructive"
+              })
+            }
+          },
+          () => {}
+        )
+      } catch (err) {
+        setIsScannerOpen(false)
+        toast({ title: "Scanner Error", description: "Camera access denied or failed.", variant: "destructive" })
+      }
+    }, 500)
+  }
 
   const generatePDFReceipt = (invoiceNo: string, date: string) => {
     const doc = new jsPDF()
@@ -282,12 +356,20 @@ export default function CheckoutPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
         {/* Product Selection */}
         <div className="lg:col-span-2 space-y-6">
-          <div className="relative">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-            <Input 
-              placeholder="Search catalog by name or SKU..." 
-              className="pl-12 h-14 bg-card border-border rounded-2xl shadow-sm text-lg"
-            />
+          <div className="flex gap-4">
+            <div className="relative flex-1">
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+              <Input 
+                placeholder="Search catalog by name or SKU..." 
+                className="pl-12 h-14 bg-card border-border rounded-2xl shadow-sm text-lg"
+              />
+            </div>
+            <Button 
+              onClick={startScanner}
+              className="h-14 px-8 rounded-2xl gap-2 font-bold shadow-lg shadow-primary/20"
+            >
+              <Camera className="w-5 h-5" /> Scan
+            </Button>
           </div>
 
           <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
@@ -430,6 +512,28 @@ export default function CheckoutPage() {
           </CardFooter>
         </Card>
       </div>
+
+      {/* Scanner Dialog */}
+      <Dialog open={isScannerOpen} onOpenChange={setIsScannerOpen}>
+        <DialogContent className="glass-panel border-border sm:max-w-[500px] p-0 overflow-hidden">
+          <div className="p-4 bg-primary flex justify-between items-center text-primary-foreground">
+            <h3 className="font-headline font-bold flex items-center gap-2"><Barcode className="w-5 h-5" /> POS Scanner</h3>
+            <Button variant="ghost" size="icon" onClick={() => setIsScannerOpen(false)} className="text-white"><X className="w-5 h-5" /></Button>
+          </div>
+          <div className="p-4 bg-black relative">
+            <div id="checkout-reader" className="w-full h-[350px] overflow-hidden rounded-xl bg-zinc-900" />
+            <div className="absolute inset-0 pointer-events-none p-8">
+              <div className="relative w-full h-full">
+                <div className="scanner-overlay" />
+                <div className="scanner-laser" />
+              </div>
+            </div>
+          </div>
+          <div className="p-4 bg-secondary/30 text-center">
+            <p className="text-sm font-medium text-muted-foreground italic">Point camera at product QR/Barcode to instantly add to cart.</p>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
