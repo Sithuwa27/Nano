@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect, useRef } from "react"
@@ -75,8 +74,6 @@ export default function InventoryPage() {
   const [searchTerm, setSearchTerm] = useState("")
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [isScannerOpen, setIsScannerOpen] = useState(false)
-  const [isBarcodeViewOpen, setIsBarcodeViewOpen] = useState(false)
-  const [viewingBarcodeItem, setViewingBarcodeItem] = useState<InventoryItem | null>(null)
   const [editingItem, setEditingItem] = useState<InventoryItem | null>(null)
   const [isMounted, setIsMounted] = useState(false)
   
@@ -194,43 +191,6 @@ export default function InventoryPage() {
     setIsDialogOpen(false)
   }
 
-  const getBarcodeApiUrl = (code: string) => {
-    return `https://bwipjs-api.metafloor.com/?bcid=code128&text=${encodeURIComponent(code)}&scale=3&rotate=N&includetext=true`
-  }
-
-  const handlePrintBarcode = () => {
-    if (!viewingBarcodeItem || !viewingBarcodeItem.barcode) return
-    
-    const barcodeUrl = getBarcodeApiUrl(viewingBarcodeItem.barcode)
-    const printWindow = window.open('', '_blank')
-    if (!printWindow) return
-
-    printWindow.document.write(`
-      <html>
-        <head>
-          <title>Label - ${viewingBarcodeItem.name}</title>
-          <style>
-            @page { size: 50mm 30mm; margin: 0; }
-            body { margin: 0; display: flex; align-items: center; justify-content: center; height: 100vh; font-family: sans-serif; }
-            .label { text-align: center; width: 48mm; height: 28mm; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-            .name { font-weight: bold; font-size: 10pt; margin-bottom: 2px; line-height: 1.1; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-            .price { font-size: 9pt; margin-bottom: 4px; }
-            img { max-width: 100%; height: auto; display: block; margin: 0 auto; }
-          </style>
-        </head>
-        <body>
-          <div class="label">
-            <div class="name">${viewingBarcodeItem.name}</div>
-            <div class="price">Rs. ${viewingBarcodeItem.price.toLocaleString()}</div>
-            <img src="${barcodeUrl}" />
-          </div>
-          <script>window.onload = () => { window.print(); setTimeout(() => window.close(), 500); }</script>
-        </body>
-      </html>
-    `)
-    printWindow.document.close()
-  }
-
   const startScanner = async () => {
     setIsScannerOpen(true)
     setTimeout(async () => {
@@ -277,7 +237,7 @@ export default function InventoryPage() {
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h2 className="text-3xl font-headline font-bold">Inventory Management</h2>
-          <p className="text-muted-foreground">Manage products and barcode identifiers</p>
+          <p className="text-muted-foreground">Manage products and stock identifiers</p>
         </div>
         <div className="flex gap-3 w-full md:w-auto">
           <Button variant="outline" className="flex-1 md:flex-none gap-2 rounded-xl" onClick={startScanner}>
@@ -391,43 +351,6 @@ export default function InventoryPage() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={isBarcodeViewOpen} onOpenChange={(open) => {
-        setIsBarcodeViewOpen(open);
-        if (!open) setViewingBarcodeItem(null);
-      }}>
-        <DialogContent className="glass-panel border-border sm:max-w-[400px]">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 font-headline"><Info className="w-5 h-5 text-primary" /> Label Preview</DialogTitle>
-          </DialogHeader>
-          
-          <div className="flex flex-col items-center justify-center p-8 bg-white rounded-2xl my-4 shadow-inner">
-             <div className="text-black font-bold text-sm mb-1 text-center w-full truncate px-4">{viewingBarcodeItem?.name}</div>
-             <div className="text-black font-medium text-xs mb-4">Rs. {viewingBarcodeItem?.price.toLocaleString()}</div>
-             <div className="bg-white p-2 min-h-[100px] flex items-center justify-center">
-                {viewingBarcodeItem?.barcode ? (
-                  <img 
-                    src={getBarcodeApiUrl(viewingBarcodeItem.barcode)} 
-                    alt="Barcode" 
-                    className="max-w-full h-auto"
-                  />
-                ) : (
-                  <div className="flex flex-col items-center gap-2 text-zinc-400 italic text-xs">
-                    No barcode data.
-                  </div>
-                )}
-             </div>
-             <p className="text-[9px] text-zinc-400 mt-4 font-bold tracking-widest uppercase">NanoFix Mobile Solution</p>
-          </div>
-
-          <DialogFooter className="flex flex-col sm:flex-row gap-3">
-            <Button variant="outline" onClick={() => setIsBarcodeViewOpen(false)} className="flex-1 rounded-xl">Close</Button>
-            <Button onClick={handlePrintBarcode} className="flex-1 gap-2 rounded-xl" disabled={!viewingBarcodeItem?.barcode}>
-              <Printer className="w-4 h-4" /> Print Sticker
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
         <div className="bg-secondary/40 border border-border rounded-2xl p-6">
           <div className="flex justify-between items-start mb-2">
@@ -485,38 +408,31 @@ export default function InventoryPage() {
               ) : filteredInventory.map((item) => (
                 <TableRow 
                   key={item.id} 
-                  className="border-border hover:bg-secondary/20 transition-colors cursor-pointer group"
-                  onClick={() => {
-                    setViewingBarcodeItem(item)
-                    setIsBarcodeViewOpen(true)
-                  }}
+                  className="border-border hover:bg-secondary/20 transition-colors cursor-default"
                 >
                   <TableCell>
                     <div className="flex flex-col">
-                      <span className="font-bold text-sm group-hover:text-primary">{item.name}</span>
+                      <span className="font-bold text-sm">{item.name}</span>
                       <div className="flex items-center gap-2">
                         <span className="text-[10px] text-muted-foreground font-bold">{item.id}</span>
                         {item.barcode && <div className="text-[10px] text-accent flex items-center gap-1 font-bold"><Barcode className="w-3 h-3" /> {item.barcode}</div>}
                       </div>
                     </div>
                   </TableCell>
-                  <TableCell onClick={(e) => e.stopPropagation()}><Badge variant="outline">{item.category}</Badge></TableCell>
-                  <TableCell className="text-right font-headline font-bold" onClick={(e) => e.stopPropagation()}>Rs. {item.price.toLocaleString()}</TableCell>
-                  <TableCell className="text-center" onClick={(e) => e.stopPropagation()}>{item.stock}</TableCell>
-                  <TableCell onClick={(e) => e.stopPropagation()}>
+                  <TableCell><Badge variant="outline">{item.category}</Badge></TableCell>
+                  <TableCell className="text-right font-headline font-bold">Rs. {item.price.toLocaleString()}</TableCell>
+                  <TableCell className="text-center">{item.stock}</TableCell>
+                  <TableCell>
                     <Badge className={`status-badge border-none ${item.status === 'In Stock' ? 'bg-accent/20 text-accent' : item.status === 'Low Stock' ? 'bg-primary/20 text-primary' : 'bg-destructive/20 text-destructive'}`}>
                       {item.status}
                     </Badge>
                   </TableCell>
-                  <TableCell onClick={(e) => e.stopPropagation()}>
+                  <TableCell>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full"><MoreVertical className="w-4 h-4" /></Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end" className="glass-panel border-border w-44">
-                        <DropdownMenuItem className="gap-2 cursor-pointer" onClick={() => { setViewingBarcodeItem(item); setIsBarcodeViewOpen(true); }}>
-                          <Eye className="w-3.5 h-3.5" /> View Label
-                        </DropdownMenuItem>
                         <DropdownMenuItem className="gap-2 cursor-pointer" onClick={() => handleOpenEditDialog(item)}>
                           <Edit2 className="w-3.5 h-3.5" /> Edit
                         </DropdownMenuItem>
