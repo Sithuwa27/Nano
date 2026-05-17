@@ -216,8 +216,15 @@ export default function CheckoutPage() {
         })
         return
       }
+      
+      // WhatsApp Number Formatting Logic
+      let formattedPhone = customerPhone.replace(/\D/g, '') // Strip spaces, hyphens, etc.
+      if (formattedPhone.startsWith('0')) {
+        formattedPhone = '94' + formattedPhone.substring(1)
+      }
+
       const encodedMessage = encodeURIComponent(message)
-      const whatsappUrl = `https://wa.me/${customerPhone.replace(/\D/g, '')}?text=${encodedMessage}`
+      const whatsappUrl = `https://wa.me/${formattedPhone}?text=${encodedMessage}`
       window.open(whatsappUrl, '_blank')
     }
 
@@ -316,7 +323,7 @@ export default function CheckoutPage() {
                 <div className="relative">
                   <MessageSquare className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
                   <Input 
-                    placeholder="e.g. 94771234567" 
+                    placeholder="e.g. 0771234567" 
                     className="pl-10 h-10 bg-secondary/30 rounded-xl"
                     value={customerPhone}
                     onChange={(e) => setCustomerPhone(e.target.value)}

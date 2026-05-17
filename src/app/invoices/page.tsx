@@ -61,9 +61,16 @@ export default function InvoicesPage() {
       })
       return
     }
+
+    // WhatsApp Number Formatting Logic
+    let formattedPhone = invoice.phone.replace(/\D/g, '') // Strip non-digits
+    if (formattedPhone.startsWith('0')) {
+      formattedPhone = '94' + formattedPhone.substring(1)
+    }
+
     const message = `*NanoFix Mobile Solution - Receipt Reminder*\nInvoice ID: ${invoice.id}\nCustomer: ${invoice.customer}\nTotal: Rs. ${invoice.amount.toLocaleString()}`
     const encodedMessage = encodeURIComponent(message)
-    const whatsappUrl = `https://wa.me/${invoice.phone.replace(/\D/g, '')}?text=${encodedMessage}`
+    const whatsappUrl = `https://wa.me/${formattedPhone}?text=${encodedMessage}`
     window.open(whatsappUrl, '_blank')
   }
 
