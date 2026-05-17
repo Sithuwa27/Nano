@@ -103,6 +103,13 @@ export function AppSidebar() {
               </button>
             </div>
           </SidebarMenuItem>
+          <SidebarMenuItem>
+            <div className="px-4 py-4 mt-2">
+              <p className="text-[10px] text-muted-foreground/40 font-bold uppercase tracking-[0.2em] text-center">
+                Developed by Sithum Kalhara
+              </p>
+            </div>
+          </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>
     </Sidebar>
