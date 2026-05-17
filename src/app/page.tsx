@@ -7,9 +7,7 @@ import {
   Package, 
   Smartphone, 
   Clock, 
-  DollarSign, 
-  CheckCircle2,
-  AlertTriangle,
+  AlertTriangle, 
   Banknote
 } from "lucide-react"
 import { 
@@ -23,7 +21,6 @@ import {
   Area,
   AreaChart,
   ResponsiveContainer,
-  Tooltip,
   XAxis,
   YAxis,
   Bar,
@@ -37,23 +34,21 @@ import { Progress } from "@/components/ui/progress"
 export default function DashboardPage() {
   const [stats, setStats] = useState({
     dailyRevenue: 0,
-    repairsActive: 18,
+    repairsActive: 0,
+    repairsPending: 0,
+    repairsInProgress: 0,
     salesVolume: 0,
     lowStockCount: 0,
-    inventoryValue: 0,
     totalRevenue: 0
   })
-  const [invoices, setInvoices] = useState<any[]>([])
-  const [inventory, setInventory] = useState<any[]>([])
+  const [recentRepairs, setRecentRepairs] = useState<any[]>([])
   const [isMounted, setIsMounted] = useState(false)
 
   useEffect(() => {
     const savedInvoices = JSON.parse(localStorage.getItem("nanofix_invoices") || "[]")
     const savedInventory = JSON.parse(localStorage.getItem("nanofix_inventory") || "[]")
+    const savedRepairs = JSON.parse(localStorage.getItem("nanofix_repairs") || "[]")
     
-    setInvoices(savedInvoices)
-    setInventory(savedInventory)
-
     const today = new Date().toISOString().split('T')[0]
     const todayInvoices = savedInvoices.filter((inv: any) => inv.date === today)
     
@@ -61,21 +56,26 @@ export default function DashboardPage() {
     const salesVolume = todayInvoices.length
     const lowStockCount = savedInventory.filter((item: any) => item.stock < 10 && item.stock > 0).length
     const totalRevenue = savedInvoices.reduce((acc: number, inv: any) => acc + inv.amount, 0)
-    const inventoryValue = savedInventory.reduce((acc: number, curr: any) => acc + (curr.price * curr.stock), 0)
 
+    const pending = savedRepairs.filter((r: any) => r.status === 'Pending').length
+    const inProgress = savedRepairs.filter((r: any) => r.status === 'In-Progress').length
+    
     setStats({
       dailyRevenue,
-      repairsActive: 18, // Simulated for now
+      repairsActive: pending + inProgress,
+      repairsPending: pending,
+      repairsInProgress: inProgress,
       salesVolume,
       lowStockCount,
-      inventoryValue,
       totalRevenue
     })
+
+    // Get 3 most recent repairs
+    setRecentRepairs(savedRepairs.slice(0, 3))
     
     setIsMounted(true)
   }, [])
 
-  // Dynamic Chart Data from Invoices
   const chartData = [
     { name: "Mon", sales: 40000, repairs: 24000 },
     { name: "Tue", sales: 30000, repairs: 13900 },
@@ -103,18 +103,14 @@ export default function DashboardPage() {
           <p className="text-muted-foreground">Live insights for NanoFix Mobile Solution</p>
         </div>
         <div className="flex gap-2">
-          <Badge variant="outline" className="px-4 py-1 text-xs border-primary/20 text-primary">
-            LIVE UPDATE
+          <Badge variant="outline" className="px-4 py-1 text-xs border-primary/20 text-primary uppercase tracking-widest font-bold">
+            Live Feed
           </Badge>
-          <span className="text-sm font-medium text-muted-foreground bg-secondary px-3 py-1 rounded-md">
-            Last sync: Just now
-          </span>
         </div>
       </div>
 
-      {/* Metrics Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="glass-panel border-none">
+        <Card className="glass-panel border-none shadow-xl">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">Daily Revenue</CardTitle>
             <Banknote className="w-4 h-4 text-accent" />
@@ -122,51 +118,53 @@ export default function DashboardPage() {
           <CardContent>
             <div className="text-2xl font-headline font-bold">Rs. {stats.dailyRevenue.toLocaleString()}</div>
             <p className="text-xs text-accent mt-1 flex items-center gap-1">
-              <TrendingUp className="w-3 h-3" /> Real-time tracking
+              <TrendingUp className="w-3 h-3" /> Today's earnings
             </p>
           </CardContent>
         </Card>
 
-        <Card className="glass-panel border-none">
+        <Card className="glass-panel border-none shadow-xl">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">Repairs Active</CardTitle>
             <Clock className="w-4 h-4 text-primary" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-headline font-bold">{stats.repairsActive}</div>
-            <Progress value={65} className="h-1 mt-2 bg-secondary" />
-            <p className="text-xs text-muted-foreground mt-2">12 pending, 6 in-progress</p>
+            <Progress 
+              value={stats.repairsActive > 0 ? (stats.repairsInProgress / stats.repairsActive) * 100 : 0} 
+              className="h-1 mt-2 bg-secondary" 
+            />
+            <p className="text-xs text-muted-foreground mt-2">
+              {stats.repairsPending} pending, {stats.repairsInProgress} in-progress
+            </p>
           </CardContent>
         </Card>
 
-        <Card className="glass-panel border-none">
+        <Card className="glass-panel border-none shadow-xl">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Sales Volume</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">Sales Today</CardTitle>
             <Package className="w-4 h-4 text-primary" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-headline font-bold">{stats.salesVolume}</div>
-            <p className="text-xs text-muted-foreground mt-1">Transactions today</p>
+            <p className="text-xs text-muted-foreground mt-1">Units sold today</p>
           </CardContent>
         </Card>
 
-        <Card className="glass-panel border-none">
+        <Card className="glass-panel border-none shadow-xl">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Low Stock Alert</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">Low Stock SKUs</CardTitle>
             <AlertTriangle className="w-4 h-4 text-destructive" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-headline font-bold">{stats.lowStockCount}</div>
-            <p className="text-xs text-destructive mt-1 flex items-center gap-1">
-              Items need attention
-            </p>
+            <p className="text-xs text-destructive mt-1">Reorder alerts active</p>
           </CardContent>
         </Card>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Sales Chart */}
-        <Card className="lg:col-span-2 glass-panel border-none">
+        <Card className="lg:col-span-2 glass-panel border-none shadow-xl">
           <CardHeader>
             <CardTitle className="font-headline">Revenue Trend</CardTitle>
             <CardDescription>Daily sales vs repair income (in Rs.)</CardDescription>
@@ -188,115 +186,76 @@ export default function DashboardPage() {
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
-                <XAxis 
-                  dataKey="name" 
-                  axisLine={false} 
-                  tickLine={false} 
-                  tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }} 
-                />
-                <YAxis 
-                  axisLine={false} 
-                  tickLine={false} 
-                  tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }} 
-                />
+                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }} />
+                <YAxis axisLine={false} tickLine={false} tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }} />
                 <ChartTooltip content={<ChartTooltipContent />} />
-                <Area 
-                  type="monotone" 
-                  dataKey="sales" 
-                  stroke="hsl(var(--chart-1))" 
-                  fillOpacity={1} 
-                  fill="url(#colorSales)" 
-                  strokeWidth={2}
-                />
-                <Area 
-                  type="monotone" 
-                  dataKey="repairs" 
-                  stroke="hsl(var(--chart-2))" 
-                  fillOpacity={1} 
-                  fill="url(#colorRepairs)" 
-                  strokeWidth={2}
-                />
+                <Area type="monotone" dataKey="sales" stroke="hsl(var(--chart-1))" fillOpacity={1} fill="url(#colorSales)" strokeWidth={2} />
+                <Area type="monotone" dataKey="repairs" stroke="hsl(var(--chart-2))" fillOpacity={1} fill="url(#colorRepairs)" strokeWidth={2} />
               </AreaChart>
             </ChartContainer>
           </CardContent>
         </Card>
 
-        {/* Top Selling Categories */}
-        <Card className="glass-panel border-none">
+        <Card className="glass-panel border-none shadow-xl">
           <CardHeader>
-            <CardTitle className="font-headline">Top Selling Items</CardTitle>
+            <CardTitle className="font-headline">Market Leaders</CardTitle>
             <CardDescription>Units sold by category</CardDescription>
           </CardHeader>
           <CardContent className="h-[300px] w-full pt-4">
-            <ChartContainer config={{
-              count: { label: "Units Sold", color: "hsl(var(--primary))" }
-            }}>
+            <ChartContainer config={{ count: { label: "Units Sold", color: "hsl(var(--primary))" } }}>
               <BarChart data={topAccessories} layout="vertical" margin={{ left: 0 }}>
                 <XAxis type="number" hide />
-                <YAxis 
-                  dataKey="name" 
-                  type="category" 
-                  axisLine={false} 
-                  tickLine={false}
-                  width={100}
-                  tick={{ fill: 'hsl(var(--foreground))', fontSize: 11, fontWeight: 500 }}
-                />
+                <YAxis dataKey="name" type="category" axisLine={false} tickLine={false} width={100} tick={{ fill: 'hsl(var(--foreground))', fontSize: 11, fontWeight: 500 }} />
                 <ChartTooltip content={<ChartTooltipContent hideLabel />} />
-                <Bar 
-                  dataKey="count" 
-                  radius={[0, 4, 4, 0]} 
-                  barSize={32}
-                  fill="hsl(var(--primary))"
-                />
+                <Bar dataKey="count" radius={[0, 4, 4, 0]} barSize={32} fill="hsl(var(--primary))" />
               </BarChart>
             </ChartContainer>
           </CardContent>
         </Card>
       </div>
 
-      {/* Recent Repairs Table */}
-      <Card className="glass-panel border-none">
-        <CardHeader className="flex flex-row items-center justify-between">
+      <Card className="glass-panel border-none shadow-xl overflow-hidden">
+        <CardHeader className="flex flex-row items-center justify-between bg-card/50 border-b border-border/50">
           <div>
-            <CardTitle className="font-headline">Recent Repairs</CardTitle>
-            <CardDescription>Status tracking for current customer devices</CardDescription>
+            <CardTitle className="font-headline">Repair Job Queue</CardTitle>
+            <CardDescription>Live status tracking for active customer devices</CardDescription>
           </div>
-          <Badge variant="outline" className="cursor-pointer hover:bg-secondary">
-            View All
+          <Badge variant="outline" className="cursor-pointer hover:bg-secondary border-primary/20 text-primary">
+            TRACKER LIVE
           </Badge>
         </CardHeader>
-        <CardContent>
+        <CardContent className="pt-6">
           <div className="space-y-4">
-            {[
-              { id: "R-1024", device: "iPhone 13 Pro", issue: "Screen Replacement", status: "Ready", time: "2h ago" },
-              { id: "R-1025", device: "Galaxy S22 Ultra", issue: "Battery Fix", status: "In-Progress", time: "5h ago" },
-              { id: "R-1026", device: "Pixel 7", issue: "Charging Port", status: "Diagnosing", time: "1d ago" },
-            ].map((repair) => (
-              <div key={repair.id} className="flex items-center justify-between p-4 rounded-xl bg-secondary/30 border border-border/50 hover:border-primary/30 transition-all cursor-pointer group">
+            {recentRepairs.length === 0 ? (
+              <div className="text-center py-12 text-muted-foreground italic text-sm">
+                No active repairs in the queue.
+              </div>
+            ) : recentRepairs.map((repair) => (
+              <div key={repair.id} className="flex items-center justify-between p-4 rounded-xl bg-secondary/20 border border-border/50 hover:border-primary/30 transition-all cursor-pointer group">
                 <div className="flex items-center gap-4">
-                  <div className="p-2 rounded-lg bg-secondary text-primary group-hover:scale-110 transition-transform">
+                  <div className="p-2 rounded-lg bg-secondary text-primary group-hover:scale-110 transition-transform shadow-inner">
                     <Smartphone className="w-5 h-5" />
                   </div>
                   <div>
                     <div className="font-bold flex items-center gap-2">
-                      {repair.device}
-                      <span className="text-[10px] text-muted-foreground bg-secondary px-1.5 py-0.5 rounded uppercase font-bold">{repair.id}</span>
+                      {repair.deviceModel}
+                      <span className="text-[10px] text-muted-foreground bg-secondary px-1.5 py-0.5 rounded uppercase font-bold border border-white/5">{repair.id}</span>
                     </div>
-                    <p className="text-sm text-muted-foreground">{repair.issue}</p>
+                    <p className="text-sm text-muted-foreground truncate max-w-[200px] md:max-w-md">{repair.issue}</p>
                   </div>
                 </div>
                 <div className="text-right">
                   <Badge 
                     className={`status-badge border-none mb-1 ${
-                      repair.status === 'Ready' ? 'bg-accent/20 text-accent' : 
+                      repair.status === 'Completed' ? 'bg-accent/20 text-accent' : 
                       repair.status === 'In-Progress' ? 'bg-primary/20 text-primary' : 
                       'bg-muted text-muted-foreground'
                     }`}
                   >
                     {repair.status}
                   </Badge>
-                  <p className="text-xs text-muted-foreground flex items-center justify-end gap-1">
-                    <Clock className="w-3 h-3" /> {repair.time}
+                  <p className="text-xs text-muted-foreground flex items-center justify-end gap-1 font-medium">
+                    <User className="w-3 h-3" /> {repair.customerName}
                   </p>
                 </div>
               </div>
