@@ -55,7 +55,7 @@ export default function DashboardPage() {
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h2 className="text-3xl font-headline font-bold">Performance Dashboard</h2>
-          <p className="text-muted-foreground">Live insights for MobiPOS Repair Hub</p>
+          <p className="text-muted-foreground">Live insights for NanoFix Mobile Solution</p>
         </div>
         <div className="flex gap-2">
           <Badge variant="outline" className="px-4 py-1 text-xs border-primary/20 text-primary">
