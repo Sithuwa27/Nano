@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState } from "react"
@@ -77,7 +76,7 @@ export default function CheckoutPage() {
     if (cart.length === 0) return
     
     const invoiceSummary = cart.map(item => `${item.name} (x${item.qty}) - Rs. ${(item.price * item.qty).toLocaleString()}`).join('\n')
-    const message = `*MobiPOS Repair Hub - Invoice*\n\nCustomer: ${customerName || 'Valued Guest'}\n\nItems:\n${invoiceSummary}\n\n*Total Amount: Rs. ${total.toLocaleString()}*\n\nThank you for choosing MobiPOS! 📱`
+    const message = `*NanoFix Mobile Solution - Invoice*\n\nCustomer: ${customerName || 'Valued Guest'}\n\nItems:\n${invoiceSummary}\n\n*Total Amount: Rs. ${total.toLocaleString()}*\n\nThank you for choosing NanoFix! 📱`
 
     if (sendWhatsApp) {
       if (!customerPhone) {
@@ -107,8 +106,8 @@ export default function CheckoutPage() {
     <div className="max-w-7xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-3xl font-headline font-bold">Billing & Invoice Terminal</h2>
-          <p className="text-muted-foreground">Process repairs and generate digital receipts</p>
+          <h2 className="text-3xl font-headline font-bold text-primary">NanoFix Mobile Solution</h2>
+          <p className="text-muted-foreground">Billing & Invoice Terminal</p>
         </div>
         <div className="flex items-center gap-4 bg-secondary/30 p-2 rounded-2xl border border-border">
           <Badge variant="outline" className="border-accent text-accent">STATION #01</Badge>

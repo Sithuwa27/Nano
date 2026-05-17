@@ -1,4 +1,3 @@
-
 "use client"
 
 import Link from "next/link"
@@ -30,7 +29,7 @@ export function TopNav() {
           <div className="bg-primary p-1.5 rounded-lg">
             <Smartphone className="w-5 h-5 text-primary-foreground" />
           </div>
-          <span className="font-headline font-bold text-sm hidden sm:inline-block">MobiPOS</span>
+          <span className="font-headline font-bold text-sm hidden sm:inline-block">NanoFix</span>
         </div>
       </div>
 

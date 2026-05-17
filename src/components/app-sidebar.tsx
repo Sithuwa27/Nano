@@ -1,4 +1,3 @@
-
 "use client"
 
 import {
@@ -47,8 +46,8 @@ export function AppSidebar() {
             <Smartphone className="w-6 h-6 text-primary-foreground" />
           </div>
           <div>
-            <h1 className="font-headline font-bold text-lg leading-tight">MobiPOS</h1>
-            <p className="text-xs text-muted-foreground">Repair Hub</p>
+            <h1 className="font-headline font-bold text-lg leading-tight">NanoFix</h1>
+            <p className="text-xs text-muted-foreground">Mobile Solution</p>
           </div>
         </div>
       </SidebarHeader>
@@ -97,7 +96,7 @@ export function AppSidebar() {
               </Avatar>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-bold truncate">Admin Staff</p>
-                <p className="text-xs text-muted-foreground truncate">MobiHub #01</p>
+                <p className="text-xs text-muted-foreground truncate">NanoFix #01</p>
               </div>
               <button className="text-muted-foreground hover:text-destructive transition-colors">
                 <LogOut className="w-4 h-4" />

@@ -1,4 +1,3 @@
-
 import type {Metadata} from 'next';
 import './globals.css';
 import {SidebarProvider} from '@/components/ui/sidebar';
@@ -7,7 +6,7 @@ import {TopNav} from '@/components/top-nav';
 import {Toaster} from '@/components/ui/toaster';
 
 export const metadata: Metadata = {
-  title: 'MobiPOS Repair Hub',
+  title: 'NanoFix Mobile Solution',
   description: 'Smart POS for Mobile Repair & Accessories',
 };
 

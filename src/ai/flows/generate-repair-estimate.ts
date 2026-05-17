@@ -33,7 +33,7 @@ const repairEstimatePrompt = ai.definePrompt({
   name: 'repairEstimatePrompt',
   input: {schema: GenerateRepairEstimateInputSchema},
   output: {schema: GenerateRepairEstimateOutputSchema},
-  prompt: `You are an AI-powered diagnostic tool and expert mobile phone repair technician for MobiPOS Repair Hub.
+  prompt: `You are an AI-powered diagnostic tool and expert mobile phone repair technician for NanoFix Mobile Solution.
 
 Your task is to analyze the provided device model and issue description. Based on common repair practices, typical part costs, and standard labor rates for mobile device repair, provide an accurate and transparent estimate for the repair.
 
