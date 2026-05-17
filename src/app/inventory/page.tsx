@@ -1,7 +1,7 @@
 
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { 
   Package, 
   Search, 
@@ -71,10 +71,11 @@ const initialInventory: InventoryItem[] = [
 
 export default function InventoryPage() {
   const { toast } = useToast()
-  const [inventory, setInventory] = useState<InventoryItem[]>(initialInventory)
+  const [inventory, setInventory] = useState<InventoryItem[]>([])
   const [searchTerm, setSearchTerm] = useState("")
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [editingItem, setEditingItem] = useState<InventoryItem | null>(null)
+  const [isMounted, setIsMounted] = useState(false)
 
   // Form State
   const [formData, setFormData] = useState<Partial<InventoryItem>>({
@@ -83,6 +84,26 @@ export default function InventoryPage() {
     stock: 0,
     price: 0
   })
+
+  // Load from LocalStorage
+  useEffect(() => {
+    const saved = localStorage.getItem("nanofix_inventory")
+    if (saved) {
+      setInventory(JSON.parse(saved))
+    } else {
+      setInventory(initialInventory)
+    }
+    setIsMounted(true)
+  }, [])
+
+  // Save to LocalStorage
+  useEffect(() => {
+    if (isMounted) {
+      localStorage.setItem("nanofix_inventory", JSON.stringify(inventory))
+    }
+  }, [inventory, isMounted])
+
+  if (!isMounted) return null
 
   const filteredInventory = inventory.filter(item => 
     item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -120,7 +141,7 @@ export default function InventoryPage() {
       return
     }
 
-    const status = formData.stock! <= 0 ? "Out of Stock" : formData.stock! < 10 ? "Low Stock" : "In Stock"
+    const status = (formData.stock ?? 0) <= 0 ? "Out of Stock" : (formData.stock ?? 0) < 10 ? "Low Stock" : "In Stock"
 
     if (editingItem) {
       setInventory(inventory.map(item => 
@@ -133,7 +154,7 @@ export default function InventoryPage() {
     } else {
       const newId = `${formData.category === 'Parts' ? 'PRT' : 'ACC'}-${Math.floor(100 + Math.random() * 900)}`
       const newItem: InventoryItem = {
-        ...formData as any,
+        ...(formData as any),
         id: newId,
         status
       }

@@ -1,6 +1,7 @@
+
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { 
   Receipt, 
   Search, 
@@ -31,17 +32,24 @@ import { Separator } from "@/components/ui/separator"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { useToast } from "@/hooks/use-toast"
 
-const recentInvoices = [
-  { id: "INV-8802", customer: "Alex Johnson", date: "2023-11-20", amount: 14500, status: "Paid", method: "Credit Card" },
-  { id: "INV-8801", customer: "Sarah Williams", date: "2023-11-19", amount: 2500, status: "Paid", method: "Cash" },
-  { id: "INV-8800", customer: "Michael Chen", date: "2023-11-19", amount: 32500, status: "Pending", method: "Unpaid" },
-  { id: "INV-8799", customer: "Jessica Miller", date: "2023-11-18", amount: 8900, status: "Paid", method: "WhatsApp Pay" },
-  { id: "INV-8798", customer: "David Brown", date: "2023-11-18", amount: 1500, status: "Paid", method: "Cash" },
-]
-
 export default function InvoicesPage() {
   const { toast } = useToast()
   const [searchTerm, setSearchTerm] = useState("")
+  const [invoices, setInvoices] = useState<any[]>([])
+  const [isMounted, setIsMounted] = useState(false)
+
+  useEffect(() => {
+    const saved = localStorage.getItem("nanofix_invoices")
+    if (saved) {
+      setInvoices(JSON.parse(saved))
+    }
+    setIsMounted(true)
+  }, [])
+
+  const filteredInvoices = invoices.filter(inv => 
+    inv.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    inv.customer.toLowerCase().includes(searchTerm.toLowerCase())
+  )
 
   const handleShareWhatsApp = (invoiceId: string) => {
     toast({
@@ -56,6 +64,12 @@ export default function InvoicesPage() {
       description: `Downloading invoice ${invoiceId}...`,
     })
   }
+
+  if (!isMounted) return null
+
+  const totalRevenue = invoices.reduce((acc, inv) => acc + inv.amount, 0)
+  const monthlyGoal = 1200000
+  const progressPercent = Math.min((totalRevenue / monthlyGoal) * 100, 100)
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
@@ -100,13 +114,19 @@ export default function InvoicesPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {recentInvoices.map((inv) => (
+                  {filteredInvoices.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={6} className="text-center py-10 text-muted-foreground">
+                        No transactions found in history.
+                      </TableCell>
+                    </TableRow>
+                  ) : filteredInvoices.map((inv) => (
                     <TableRow key={inv.id} className="border-border hover:bg-secondary/20 transition-all group">
                       <TableCell className="font-headline font-bold text-primary">{inv.id}</TableCell>
                       <TableCell>
                         <div className="flex items-center gap-2">
                           <div className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center text-[10px] font-bold">
-                            {inv.customer.split(' ').map(n => n[0]).join('')}
+                            {inv.customer.split(' ').map((n: string) => n[0]).join('')}
                           </div>
                           <span className="font-medium text-sm">{inv.customer}</span>
                         </div>
@@ -164,8 +184,8 @@ export default function InvoicesPage() {
                   <span className="text-muted-foreground">Monthly Goal</span>
                   <span className="font-bold">Rs. 1.2M</span>
                 </div>
-                <Progress value={78} className="h-2" />
-                <p className="text-[10px] text-accent font-bold uppercase tracking-widest text-right">78% Achieved</p>
+                <Progress value={progressPercent} className="h-2" />
+                <p className="text-[10px] text-accent font-bold uppercase tracking-widest text-right">{progressPercent.toFixed(1)}% Achieved</p>
               </div>
               
               <Separator />
@@ -176,37 +196,13 @@ export default function InvoicesPage() {
                     <CheckCircle2 className="w-4 h-4 text-accent" />
                   </div>
                   <div>
-                    <p className="text-xs text-muted-foreground">Total Paid</p>
-                    <p className="font-headline font-bold">Rs. 924,000</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3">
-                  <div className="bg-primary/20 p-2 rounded-lg">
-                    <Clock className="w-4 h-4 text-primary" />
-                  </div>
-                  <div>
-                    <p className="text-xs text-muted-foreground">Unpaid / Pending</p>
-                    <p className="font-headline font-bold">Rs. 128,050</p>
+                    <p className="text-xs text-muted-foreground">Total Revenue</p>
+                    <p className="font-headline font-bold">Rs. {totalRevenue.toLocaleString()}</p>
                   </div>
                 </div>
               </div>
             </CardContent>
           </Card>
-          
-          <div className="bg-[#25D366]/5 border border-[#25D366]/20 rounded-2xl p-6 space-y-4">
-             <div className="flex items-center gap-3">
-                <div className="bg-[#25D366] p-2 rounded-lg">
-                  <Share2 className="w-5 h-5 text-white" />
-                </div>
-                <h4 className="font-headline font-bold text-sm">WhatsApp Integration</h4>
-             </div>
-             <p className="text-xs text-muted-foreground leading-relaxed">
-               All invoices can be instantly shared via the WhatsApp API. Enable automatic receipt delivery in settings to improve customer experience.
-             </p>
-             <Button variant="outline" className="w-full text-xs h-9 border-[#25D366]/30 hover:bg-[#25D366]/10 hover:text-[#25D366]">
-               API Status: <span className="text-[#25D366] font-bold ml-1">Connected</span>
-             </Button>
-          </div>
         </div>
       </div>
     </div>

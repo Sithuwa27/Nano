@@ -1,6 +1,7 @@
+
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { 
   ShoppingCart, 
   Trash2, 
@@ -33,7 +34,7 @@ import { useToast } from "@/hooks/use-toast"
 import { jsPDF } from "jspdf"
 import "jspdf-autotable"
 
-const quickProducts = [
+const defaultQuickProducts = [
   { id: 1, name: "Tempered Glass (Generic)", price: 1500, category: "Screen" },
   { id: 2, name: "Silicone Case (iPhone)", price: 2500, category: "Case" },
   { id: 3, name: "20W Wall Charger", price: 4500, category: "Power" },
@@ -44,9 +45,21 @@ const quickProducts = [
 
 export default function CheckoutPage() {
   const { toast } = useToast()
-  const [cart, setCart] = useState<{id: number, name: string, price: number, qty: number}[]>([])
+  const [cart, setCart] = useState<{id: number | string, name: string, price: number, qty: number}[]>([])
   const [customerName, setCustomerName] = useState("")
   const [customerPhone, setCustomerPhone] = useState("")
+  const [catalog, setCatalog] = useState<any[]>([])
+  const [isMounted, setIsMounted] = useState(false)
+
+  useEffect(() => {
+    const saved = localStorage.getItem("nanofix_inventory")
+    if (saved) {
+      setCatalog(JSON.parse(saved))
+    } else {
+      setCatalog(defaultQuickProducts)
+    }
+    setIsMounted(true)
+  }, [])
 
   const addToCart = (product: any) => {
     const existing = cart.find(item => item.id === product.id)
@@ -57,11 +70,11 @@ export default function CheckoutPage() {
     }
   }
 
-  const removeFromCart = (id: number) => {
+  const removeFromCart = (id: number | string) => {
     setCart(cart.filter(item => item.id !== id))
   }
 
-  const updateQty = (id: number, delta: number) => {
+  const updateQty = (id: number | string, delta: number) => {
     setCart(cart.map(item => {
       if (item.id === id) {
         const newQty = Math.max(1, item.qty + delta)
@@ -74,11 +87,9 @@ export default function CheckoutPage() {
   const subtotal = cart.reduce((acc, item) => acc + (item.price * item.qty), 0)
   const total = subtotal
 
-  const generatePDFReceipt = () => {
+  const generatePDFReceipt = (invoiceNo: string, date: string) => {
     const doc = new jsPDF()
     const shopName = "NanoFix Mobile Solution"
-    const date = new Date().toLocaleString()
-    const invoiceNo = `INV-${Math.floor(100000 + Math.random() * 900000)}`
 
     // Header
     doc.setFontSize(22)
@@ -138,8 +149,35 @@ export default function CheckoutPage() {
     if (cart.length === 0) return
     
     const shopName = "NanoFix Mobile Solution"
-    const date = new Date().toLocaleDateString()
+    const dateObj = new Date()
+    const date = dateObj.toLocaleDateString()
     const invoiceNo = `INV-${Math.floor(1000 + Math.random() * 9000)}`
+    
+    // Save to LocalStorage history
+    const savedInvoices = JSON.parse(localStorage.getItem("nanofix_invoices") || "[]")
+    const newInvoice = {
+      id: invoiceNo,
+      customer: customerName || "Guest",
+      phone: customerPhone,
+      date: dateObj.toISOString().split('T')[0],
+      amount: total,
+      status: "Paid",
+      method: sendWhatsApp ? "WhatsApp Pay" : "Cash"
+    }
+    localStorage.setItem("nanofix_invoices", JSON.stringify([newInvoice, ...savedInvoices]))
+
+    // Update Inventory stock
+    const savedInventory = JSON.parse(localStorage.getItem("nanofix_inventory") || "[]")
+    if (savedInventory.length > 0) {
+      const updatedInventory = savedInventory.map((invItem: any) => {
+        const cartItem = cart.find(c => c.id === invItem.id)
+        if (cartItem) {
+          return { ...invItem, stock: Math.max(0, invItem.stock - cartItem.qty) }
+        }
+        return invItem
+      })
+      localStorage.setItem("nanofix_inventory", JSON.stringify(updatedInventory))
+    }
     
     const invoiceSummary = cart.map(item => `• *${item.name}* (x${item.qty}) \n  _Rs. ${(item.price * item.qty).toLocaleString()}_`).join('\n')
     
@@ -172,7 +210,7 @@ export default function CheckoutPage() {
     }
 
     // Always generate PDF for the user's records during checkout flow
-    generatePDFReceipt()
+    generatePDFReceipt(invoiceNo, date)
 
     toast({
       title: "Invoice Finalized",
@@ -183,6 +221,8 @@ export default function CheckoutPage() {
     setCustomerName("")
     setCustomerPhone("")
   }
+
+  if (!isMounted) return null
 
   return (
     <div className="max-w-7xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
@@ -212,7 +252,7 @@ export default function CheckoutPage() {
           </div>
 
           <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-            {quickProducts.map((p) => (
+            {catalog.map((p) => (
               <Card 
                 key={p.id} 
                 className="glass-panel border-none cursor-pointer hover:bg-primary/5 hover:border-primary/20 transition-all border border-transparent group"
@@ -232,15 +272,6 @@ export default function CheckoutPage() {
                 </CardContent>
               </Card>
             ))}
-          </div>
-          
-          <div className="bg-card border border-border rounded-2xl p-8 text-center space-y-4">
-            <div className="bg-secondary w-16 h-16 rounded-full flex items-center justify-center mx-auto">
-              <Plus className="w-8 h-8 text-muted-foreground" />
-            </div>
-            <h3 className="font-headline font-bold">Inventory Search</h3>
-            <p className="text-sm text-muted-foreground max-w-xs mx-auto">Add a one-time service charge or search deeper catalog items.</p>
-            <Button variant="outline" className="rounded-xl">Browse Full Inventory</Button>
           </div>
         </div>
 
