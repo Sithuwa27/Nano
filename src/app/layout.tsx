@@ -3,6 +3,7 @@ import type {Metadata} from 'next';
 import './globals.css';
 import {SidebarProvider} from '@/components/ui/sidebar';
 import {AppSidebar} from '@/components/app-sidebar';
+import {TopNav} from '@/components/top-nav';
 import {Toaster} from '@/components/ui/toaster';
 
 export const metadata: Metadata = {
@@ -26,9 +27,12 @@ export default function RootLayout({
         <SidebarProvider>
           <div className="flex min-h-screen w-full">
             <AppSidebar />
-            <main className="flex-1 overflow-auto p-6 md:p-8">
-              {children}
-            </main>
+            <div className="flex-1 flex flex-col min-w-0">
+              <TopNav />
+              <main className="flex-1 overflow-auto p-6 md:p-8">
+                {children}
+              </main>
+            </div>
           </div>
         </SidebarProvider>
         <Toaster />
