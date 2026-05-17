@@ -131,7 +131,8 @@ export default function InventoryPage() {
       return
     }
 
-    const status = (formData.stock ?? 0) <= 0 ? "Out of Stock" : (formData.stock ?? 0) < 10 ? "Low Stock" : "In Stock"
+    const stockCount = formData.stock ?? 0
+    const status = stockCount <= 0 ? "Out of Stock" : stockCount < 10 ? "Low Stock" : "In Stock"
 
     if (editingItem) {
       setInventory(inventory.map(item => 
@@ -142,7 +143,11 @@ export default function InventoryPage() {
         description: `${formData.name} has been updated.`,
       })
     } else {
-      const newId = `${formData.category === 'Parts' ? 'PRT' : 'ACC'}-${Math.floor(100 + Math.random() * 900)}`
+      // Determine prefix based on category
+      const isPart = ["Repair Parts", "Back Glass / Housing", "Tools / Consumables"].includes(formData.category || "")
+      const prefix = isPart ? 'PRT' : 'ACC'
+      const newId = `${prefix}-${Math.floor(100 + Math.random() * 900)}`
+      
       const newItem: InventoryItem = {
         ...(formData as any),
         id: newId,
@@ -208,9 +213,15 @@ export default function InventoryPage() {
                       <SelectContent>
                         <SelectItem value="Cases">Cases</SelectItem>
                         <SelectItem value="Chargers">Chargers</SelectItem>
-                        <SelectItem value="Parts">Repair Parts</SelectItem>
+                        <SelectItem value="Cables / Hubs">Cables / Hubs</SelectItem>
+                        <SelectItem value="Audio / Bluetooth">Audio / Bluetooth</SelectItem>
+                        <SelectItem value="Storage / Memory">Storage / Memory</SelectItem>
                         <SelectItem value="Screen Protectors">Screen Protectors</SelectItem>
-                        <SelectItem value="Power">Power / Battery</SelectItem>
+                        <SelectItem value="Power / Battery">Power / Battery</SelectItem>
+                        <SelectItem value="Repair Parts">Repair Parts</SelectItem>
+                        <SelectItem value="Back Glass / Housing">Back Glass / Housing</SelectItem>
+                        <SelectItem value="Tools / Consumables">Tools / Consumables</SelectItem>
+                        <SelectItem value="Other Accessories">Other Accessories</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
