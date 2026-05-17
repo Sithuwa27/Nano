@@ -55,6 +55,7 @@ export function AppSidebar() {
     localStorage.removeItem("nanofix_inventory")
     localStorage.removeItem("nanofix_invoices")
     localStorage.removeItem("nanofix_repairs")
+    localStorage.removeItem("nanofix_settings")
     window.location.reload()
   }
 
@@ -103,9 +104,19 @@ export function AppSidebar() {
       <SidebarFooter className="p-4 mt-auto space-y-2">
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton className="w-full flex items-center gap-3 px-4 py-6 hover:bg-secondary rounded-xl">
-              <Settings className="w-5 h-5 text-muted-foreground" />
-              <span className="font-medium">Settings</span>
+            <SidebarMenuButton 
+              asChild
+              isActive={pathname === "/settings"}
+              className={`w-full flex items-center gap-3 px-4 py-6 rounded-xl transition-all ${
+                pathname === "/settings" 
+                ? "bg-primary/10 text-primary shadow-sm" 
+                : "hover:bg-secondary text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <Link href="/settings">
+                <Settings className="w-5 h-5" />
+                <span className="font-medium">Settings</span>
+              </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
 

@@ -33,6 +33,8 @@ import { useToast } from "@/hooks/use-toast"
 import { jsPDF } from "jspdf"
 import "jspdf-autotable"
 
+const DEFAULT_FOOTER = "_Thank you for your business!_\n_For support, contact our station #01._\n_PDF Receipt available upon request._"
+
 export default function CheckoutPage() {
   const { toast } = useToast()
   const [cart, setCart] = useState<{id: number | string, name: string, price: number, qty: number}[]>([])
@@ -43,9 +45,9 @@ export default function CheckoutPage() {
   const [isMounted, setIsMounted] = useState(false)
 
   useEffect(() => {
-    const saved = localStorage.getItem("nanofix_inventory")
-    if (saved) {
-      setCatalog(JSON.parse(saved))
+    const savedInventory = localStorage.getItem("nanofix_inventory")
+    if (savedInventory) {
+      setCatalog(JSON.parse(savedInventory))
     } else {
       setCatalog([])
     }
@@ -200,6 +202,16 @@ export default function CheckoutPage() {
       localStorage.setItem("nanofix_inventory", JSON.stringify(updatedInventory))
     }
     
+    // Load custom settings
+    const savedSettings = localStorage.getItem("nanofix_settings")
+    let customFooter = DEFAULT_FOOTER
+    if (savedSettings) {
+      const settings = JSON.parse(savedSettings)
+      if (settings.whatsappFooter) {
+        customFooter = settings.whatsappFooter
+      }
+    }
+    
     const invoiceSummary = cart.map(item => `• *${item.name}* (x${item.qty}) \n  _Rs. ${(item.price * item.qty).toLocaleString()}_`).join('\n')
     
     const message = `*${shopName} - OFFICIAL INVOICE*\n` +
@@ -213,9 +225,7 @@ export default function CheckoutPage() {
       (discountVal > 0 ? `*Subtotal:* Rs. ${subtotal.toLocaleString()}\n*Discount:* -Rs. ${discountVal.toLocaleString()}\n` : "") +
       `*TOTAL DUE:* Rs. ${total.toLocaleString()}\n` +
       `-------------------------------------------\n` +
-      `_Thank you for your business!_\n` +
-      `_For support, contact our station #01._\n` +
-      `_PDF Receipt available upon request._`
+      `${customFooter}`
 
     if (sendWhatsApp) {
       if (!customerPhone) {
