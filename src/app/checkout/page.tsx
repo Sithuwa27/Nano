@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState } from "react"
@@ -26,15 +25,16 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Separator } from "@/components/ui/separator"
 import { Badge } from "@/components/ui/badge"
+import { Label } from "@/components/ui/label"
 import { useToast } from "@/hooks/use-toast"
 
 const quickProducts = [
-  { id: 1, name: "Tempered Glass (Generic)", price: 9.99, category: "Screen" },
-  { id: 2, name: "Silicone Case (iPhone)", price: 19.99, category: "Case" },
-  { id: 3, name: "20W Wall Charger", price: 15.00, category: "Power" },
-  { id: 4, name: "Lightning Cable (1m)", price: 12.00, category: "Power" },
-  { id: 5, name: "Repair: Screen Replacement", price: 85.00, category: "Repair" },
-  { id: 6, name: "Repair: Battery Change", price: 45.00, category: "Repair" },
+  { id: 1, name: "Tempered Glass (Generic)", price: 1500, category: "Screen" },
+  { id: 2, name: "Silicone Case (iPhone)", price: 2500, category: "Case" },
+  { id: 3, name: "20W Wall Charger", price: 4500, category: "Power" },
+  { id: 4, name: "Lightning Cable (1m)", price: 1800, category: "Power" },
+  { id: 5, name: "Repair: Screen Replacement", price: 12000, category: "Repair" },
+  { id: 6, name: "Repair: Battery Change", price: 6500, category: "Repair" },
 ]
 
 export default function CheckoutPage() {
@@ -73,7 +73,7 @@ export default function CheckoutPage() {
     if (cart.length === 0) return
     toast({
       title: "Invoice Generated",
-      description: `Bill for ${customerName || 'Guest'} has been processed.`,
+      description: `Bill for ${customerName || 'Guest'} has been processed. Total: Rs. ${total.toLocaleString()}`,
     })
     setCart([])
     setCustomerName("")
@@ -118,7 +118,7 @@ export default function CheckoutPage() {
                     <span className="text-[10px] font-bold text-primary uppercase tracking-widest">{p.category}</span>
                     <h3 className="font-bold text-sm line-clamp-2 min-h-[40px] group-hover:text-primary transition-colors">{p.name}</h3>
                     <div className="flex justify-between items-center mt-2">
-                      <span className="text-lg font-headline font-bold">${p.price.toFixed(2)}</span>
+                      <span className="text-lg font-headline font-bold">Rs. {p.price.toLocaleString()}</span>
                       <div className="bg-secondary p-1.5 rounded-lg group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
                         <Plus className="w-4 h-4" />
                       </div>
@@ -181,7 +181,7 @@ export default function CheckoutPage() {
                       </div>
                     </div>
                     <div className="text-right">
-                      <p className="text-sm font-bold">${(item.price * item.qty).toFixed(2)}</p>
+                      <p className="text-sm font-bold">Rs. {(item.price * item.qty).toLocaleString()}</p>
                       <button onClick={() => removeFromCart(item.id)} className="text-destructive hover:text-destructive/70"><Trash2 className="w-3.5 h-3.5"/></button>
                     </div>
                   </div>
@@ -194,15 +194,15 @@ export default function CheckoutPage() {
             <div className="space-y-2 font-medium">
               <div className="flex justify-between text-sm">
                 <span className="text-muted-foreground">Subtotal</span>
-                <span>${subtotal.toFixed(2)}</span>
+                <span>Rs. {subtotal.toLocaleString()}</span>
               </div>
               <div className="flex justify-between text-sm">
                 <span className="text-muted-foreground">Tax (8%)</span>
-                <span>${tax.toFixed(2)}</span>
+                <span>Rs. {tax.toLocaleString()}</span>
               </div>
               <div className="flex justify-between text-xl font-headline font-bold pt-2">
                 <span>Total</span>
-                <span className="text-accent">${total.toFixed(2)}</span>
+                <span className="text-accent">Rs. {total.toLocaleString()}</span>
               </div>
             </div>
           </CardContent>

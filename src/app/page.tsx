@@ -1,4 +1,3 @@
-
 "use client"
 
 import { 
@@ -8,7 +7,8 @@ import {
   Clock, 
   DollarSign, 
   CheckCircle2,
-  AlertTriangle
+  AlertTriangle,
+  Banknote
 } from "lucide-react"
 import { 
   Card, 
@@ -33,13 +33,13 @@ import { Badge } from "@/components/ui/badge"
 import { Progress } from "@/components/ui/progress"
 
 const salesData = [
-  { name: "Mon", sales: 400, repairs: 240 },
-  { name: "Tue", sales: 300, repairs: 139 },
-  { name: "Wed", sales: 200, repairs: 980 },
-  { name: "Thu", sales: 278, repairs: 390 },
-  { name: "Fri", sales: 189, repairs: 480 },
-  { name: "Sat", sales: 239, repairs: 380 },
-  { name: "Sun", sales: 349, repairs: 430 },
+  { name: "Mon", sales: 40000, repairs: 24000 },
+  { name: "Tue", sales: 30000, repairs: 13900 },
+  { name: "Wed", sales: 20000, repairs: 98000 },
+  { name: "Thu", sales: 27800, repairs: 39000 },
+  { name: "Fri", sales: 18900, repairs: 48000 },
+  { name: "Sat", sales: 23900, repairs: 38000 },
+  { name: "Sun", sales: 34900, repairs: 43000 },
 ]
 
 const topAccessories = [
@@ -72,10 +72,10 @@ export default function DashboardPage() {
         <Card className="glass-panel border-none">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">Daily Revenue</CardTitle>
-            <DollarSign className="w-4 h-4 text-accent" />
+            <Banknote className="w-4 h-4 text-accent" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-headline font-bold">$1,284.50</div>
+            <div className="text-2xl font-headline font-bold">Rs. 128,450</div>
             <p className="text-xs text-accent mt-1 flex items-center gap-1">
               <TrendingUp className="w-3 h-3" /> +12.5% from yesterday
             </p>
@@ -124,7 +124,7 @@ export default function DashboardPage() {
         <Card className="lg:col-span-2 glass-panel border-none">
           <CardHeader>
             <CardTitle className="font-headline">Revenue Trend</CardTitle>
-            <CardDescription>Daily sales vs repair income</CardDescription>
+            <CardDescription>Daily sales vs repair income (in Rs.)</CardDescription>
           </CardHeader>
           <CardContent className="h-[300px] w-full pt-4">
             <ChartContainer config={{

@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState } from "react"
@@ -27,14 +26,17 @@ import {
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
+import { Progress } from "@/components/ui/progress"
+import { Separator } from "@/components/ui/separator"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { useToast } from "@/hooks/use-toast"
 
 const recentInvoices = [
-  { id: "INV-8802", customer: "Alex Johnson", date: "2023-11-20", amount: 145.50, status: "Paid", method: "Credit Card" },
-  { id: "INV-8801", customer: "Sarah Williams", date: "2023-11-19", amount: 24.99, status: "Paid", method: "Cash" },
-  { id: "INV-8800", customer: "Michael Chen", date: "2023-11-19", amount: 325.00, status: "Pending", method: "Unpaid" },
-  { id: "INV-8799", customer: "Jessica Miller", date: "2023-11-18", amount: 89.00, status: "Paid", method: "WhatsApp Pay" },
-  { id: "INV-8798", customer: "David Brown", date: "2023-11-18", amount: 15.00, status: "Paid", method: "Cash" },
+  { id: "INV-8802", customer: "Alex Johnson", date: "2023-11-20", amount: 14500, status: "Paid", method: "Credit Card" },
+  { id: "INV-8801", customer: "Sarah Williams", date: "2023-11-19", amount: 2500, status: "Paid", method: "Cash" },
+  { id: "INV-8800", customer: "Michael Chen", date: "2023-11-19", amount: 32500, status: "Pending", method: "Unpaid" },
+  { id: "INV-8799", customer: "Jessica Miller", date: "2023-11-18", amount: 8900, status: "Paid", method: "WhatsApp Pay" },
+  { id: "INV-8798", customer: "David Brown", date: "2023-11-18", amount: 1500, status: "Paid", method: "Cash" },
 ]
 
 export default function InvoicesPage() {
@@ -110,7 +112,7 @@ export default function InvoicesPage() {
                         </div>
                       </TableCell>
                       <TableCell className="text-muted-foreground text-sm">{inv.date}</TableCell>
-                      <TableCell className="text-right font-headline font-bold text-accent">${inv.amount.toFixed(2)}</TableCell>
+                      <TableCell className="text-right font-headline font-bold text-accent">Rs. {inv.amount.toLocaleString()}</TableCell>
                       <TableCell className="text-center">
                         <Badge className={`status-badge border-none ${
                           inv.status === 'Paid' ? 'bg-accent/20 text-accent' : 'bg-primary/20 text-primary'
@@ -160,7 +162,7 @@ export default function InvoicesPage() {
               <div className="space-y-2">
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">Monthly Goal</span>
-                  <span className="font-bold">$12,000</span>
+                  <span className="font-bold">Rs. 1.2M</span>
                 </div>
                 <Progress value={78} className="h-2" />
                 <p className="text-[10px] text-accent font-bold uppercase tracking-widest text-right">78% Achieved</p>
@@ -175,7 +177,7 @@ export default function InvoicesPage() {
                   </div>
                   <div>
                     <p className="text-xs text-muted-foreground">Total Paid</p>
-                    <p className="font-headline font-bold">$9,240.00</p>
+                    <p className="font-headline font-bold">Rs. 924,000</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
@@ -184,7 +186,7 @@ export default function InvoicesPage() {
                   </div>
                   <div>
                     <p className="text-xs text-muted-foreground">Unpaid / Pending</p>
-                    <p className="font-headline font-bold">$1,280.50</p>
+                    <p className="font-headline font-bold">Rs. 128,050</p>
                   </div>
                 </div>
               </div>

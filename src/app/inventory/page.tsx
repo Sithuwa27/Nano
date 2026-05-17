@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState } from "react"
@@ -14,7 +13,6 @@ import {
   TrendingDown,
   Edit2,
   Trash2,
-  Check
 } from "lucide-react"
 import { 
   Table, 
@@ -45,12 +43,12 @@ import {
 import { Label } from "@/components/ui/label"
 
 const initialInventory = [
-  { id: "ACC-001", name: "iPhone 14 Pro Case - Black", category: "Cases", stock: 45, price: 24.99, status: "In Stock" },
-  { id: "ACC-002", name: "20W USB-C Power Adapter", category: "Chargers", stock: 12, price: 19.00, status: "In Stock" },
-  { id: "PRT-089", name: "iPhone 13 OLED Screen", category: "Parts", stock: 3, price: 125.00, status: "Low Stock" },
-  { id: "ACC-005", name: "AirPods Pro (2nd Gen) Silicone Case", category: "Cases", stock: 0, price: 12.50, status: "Out of Stock" },
-  { id: "PRT-042", name: "Generic 4500mAh Battery", category: "Parts", stock: 18, price: 15.00, status: "In Stock" },
-  { id: "ACC-012", name: "Tempered Glass - Pixel 7 Pro", category: "Screen Protectors", stock: 22, price: 14.99, status: "In Stock" },
+  { id: "ACC-001", name: "iPhone 14 Pro Case - Black", category: "Cases", stock: 45, price: 2500, status: "In Stock" },
+  { id: "ACC-002", name: "20W USB-C Power Adapter", category: "Chargers", stock: 12, price: 4500, status: "In Stock" },
+  { id: "PRT-089", name: "iPhone 13 OLED Screen", category: "Parts", stock: 3, price: 35000, status: "Low Stock" },
+  { id: "ACC-005", name: "AirPods Pro (2nd Gen) Silicone Case", category: "Cases", stock: 0, price: 1500, status: "Out of Stock" },
+  { id: "PRT-042", name: "Generic 4500mAh Battery", category: "Parts", stock: 18, price: 3500, status: "In Stock" },
+  { id: "ACC-012", name: "Tempered Glass - Pixel 7 Pro", category: "Screen Protectors", stock: 22, price: 1200, status: "In Stock" },
 ]
 
 export default function InventoryPage() {
@@ -100,8 +98,8 @@ export default function InventoryPage() {
                   </div>
                 </div>
                 <div className="grid gap-2">
-                  <Label htmlFor="price">Unit Price ($)</Label>
-                  <Input id="price" type="number" step="0.01" className="bg-secondary/50 border-border" />
+                  <Label htmlFor="price">Unit Price (Rs.)</Label>
+                  <Input id="price" type="number" step="1" className="bg-secondary/50 border-border" />
                 </div>
               </div>
               <DialogFooter>
@@ -132,7 +130,7 @@ export default function InventoryPage() {
             <p className="text-sm font-medium text-accent">Inventory Value</p>
             <TrendingDown className="w-4 h-4 text-accent rotate-180" />
           </div>
-          <p className="text-2xl font-headline font-bold text-accent">$42,900</p>
+          <p className="text-2xl font-headline font-bold text-accent">Rs. 8.4M</p>
         </div>
       </div>
 
@@ -182,7 +180,7 @@ export default function InventoryPage() {
                     <Badge variant="outline" className="rounded-md font-medium text-xs border-white/10">{item.category}</Badge>
                   </TableCell>
                   <TableCell className="text-right font-headline font-bold">
-                    ${item.price.toFixed(2)}
+                    Rs. {item.price.toLocaleString()}
                   </TableCell>
                   <TableCell className="text-center">
                     <div className="flex flex-col items-center gap-1">

@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState } from "react"
@@ -11,7 +10,8 @@ import {
   Loader2, 
   Zap,
   CheckCircle2,
-  ArrowRight
+  ArrowRight,
+  Banknote
 } from "lucide-react"
 import { generateRepairEstimate, type GenerateRepairEstimateOutput } from "@/ai/flows/generate-repair-estimate"
 import { Button } from "@/components/ui/button"
@@ -52,7 +52,7 @@ export default function RepairAIPage() {
       setEstimate(result)
       toast({
         title: "Estimate Generated",
-        description: "The AI has analyzed the repair costs.",
+        description: "The AI has analyzed the repair costs in LKR.",
       })
     } catch (error) {
       toast({
@@ -79,7 +79,7 @@ export default function RepairAIPage() {
         </div>
         <div>
           <h2 className="text-3xl font-headline font-bold">AI Repair Pricing Tool</h2>
-          <p className="text-muted-foreground">Intelligent diagnostics & cost estimation</p>
+          <p className="text-muted-foreground">Intelligent diagnostics & cost estimation (LKR)</p>
         </div>
       </div>
 
@@ -168,15 +168,15 @@ export default function RepairAIPage() {
                 <div className="grid grid-cols-3 divide-x divide-border">
                   <div className="p-6 text-center">
                     <p className="text-[10px] uppercase tracking-widest text-muted-foreground font-bold mb-1">Labor</p>
-                    <div className="text-2xl font-headline font-bold">${estimate?.estimatedLaborCost.toFixed(2)}</div>
+                    <div className="text-xl font-headline font-bold">Rs. {estimate?.estimatedLaborCost.toLocaleString()}</div>
                   </div>
                   <div className="p-6 text-center">
                     <p className="text-[10px] uppercase tracking-widest text-muted-foreground font-bold mb-1">Parts</p>
-                    <div className="text-2xl font-headline font-bold">${estimate?.estimatedPartCost.toFixed(2)}</div>
+                    <div className="text-xl font-headline font-bold">Rs. {estimate?.estimatedPartCost.toLocaleString()}</div>
                   </div>
                   <div className="p-6 text-center bg-accent/10">
                     <p className="text-[10px] uppercase tracking-widest text-accent font-bold mb-1">Total</p>
-                    <div className="text-2xl font-headline font-bold text-accent">${estimate?.totalEstimate.toFixed(2)}</div>
+                    <div className="text-xl font-headline font-bold text-accent">Rs. {estimate?.totalEstimate.toLocaleString()}</div>
                   </div>
                 </div>
                 
@@ -213,7 +213,7 @@ export default function RepairAIPage() {
             <div className="space-y-1">
               <h4 className="font-bold text-sm">Transparency Disclaimer</h4>
               <p className="text-xs text-muted-foreground leading-relaxed">
-                Estimates are generated based on average regional pricing and technical difficulty. Final price may vary upon physical inspection of hardware internal state.
+                Estimates are generated based on average Sri Lankan market pricing (LKR) and technical difficulty. Final price may vary upon physical inspection.
               </p>
             </div>
           </div>
