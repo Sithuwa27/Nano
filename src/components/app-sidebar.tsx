@@ -1,3 +1,4 @@
+
 "use client"
 
 import {
@@ -6,8 +7,6 @@ import {
   Smartphone,
   Receipt,
   Settings,
-  PlusCircle,
-  Menu,
   ChevronRight,
   LogOut,
   CreditCard,
@@ -56,6 +55,11 @@ export function AppSidebar() {
     localStorage.removeItem("nanofix_invoices")
     localStorage.removeItem("nanofix_repairs")
     localStorage.removeItem("nanofix_settings")
+    window.location.reload()
+  }
+
+  const handleLogout = () => {
+    localStorage.removeItem('nanofix_session')
     window.location.reload()
   }
 
@@ -161,7 +165,11 @@ export function AppSidebar() {
                 <p className="text-sm font-bold truncate">Admin Staff</p>
                 <p className="text-xs text-muted-foreground truncate">NanoFix #01</p>
               </div>
-              <button className="text-muted-foreground hover:text-destructive transition-colors">
+              <button 
+                onClick={handleLogout}
+                className="text-muted-foreground hover:text-destructive transition-colors p-2 rounded-lg hover:bg-background"
+                title="Logout"
+              >
                 <LogOut className="w-4 h-4" />
               </button>
             </div>

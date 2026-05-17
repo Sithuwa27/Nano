@@ -7,6 +7,7 @@ import {TopNav} from '@/components/top-nav';
 import {Toaster} from '@/components/ui/toaster';
 import {PointerEventsCleanup} from '@/components/pointer-events-cleanup';
 import {PWARegistration} from '@/components/pwa-registration';
+import {AuthGuard} from '@/components/auth-guard';
 
 export const metadata: Metadata = {
   title: 'NanoFix Mobile Solution',
@@ -37,17 +38,19 @@ export default function RootLayout({
       <body className="font-body antialiased bg-background text-foreground">
         <PWARegistration />
         <PointerEventsCleanup />
-        <SidebarProvider>
-          <div className="flex min-h-screen w-full">
-            <AppSidebar />
-            <div className="flex-1 flex flex-col min-w-0">
-              <TopNav />
-              <main className="flex-1 overflow-auto p-6 md:p-8">
-                {children}
-              </main>
+        <AuthGuard>
+          <SidebarProvider>
+            <div className="flex min-h-screen w-full">
+              <AppSidebar />
+              <div className="flex-1 flex flex-col min-w-0">
+                <TopNav />
+                <main className="flex-1 overflow-auto p-6 md:p-8">
+                  {children}
+                </main>
+              </div>
             </div>
-          </div>
-        </SidebarProvider>
+          </SidebarProvider>
+        </AuthGuard>
         <Toaster />
       </body>
     </html>
