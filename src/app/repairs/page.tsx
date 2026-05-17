@@ -8,18 +8,14 @@ import {
   Wrench, 
   Info, 
   Loader2, 
-  Zap,
-  CheckCircle2,
-  ArrowRight,
-  Plus,
-  Clock,
-  MoreVertical,
-  Trash2,
-  Search,
-  User,
-  Phone,
+  Plus, 
+  Clock, 
+  MoreVertical, 
+  Trash2, 
+  User, 
+  Phone, 
   MessageSquare,
-  Share2
+  CheckCircle2
 } from "lucide-react"
 import { generateRepairEstimate, type GenerateRepairEstimateOutput } from "@/ai/flows/generate-repair-estimate"
 import { Button } from "@/components/ui/button"
@@ -47,13 +43,6 @@ import {
   DialogTitle, 
   DialogTrigger 
 } from "@/components/ui/dialog"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -151,13 +140,13 @@ export default function RepairCenterPage() {
     const formattedPhone = formatWhatsAppNumber(job.customerPhone)
     const shopName = "NanoFix Mobile Solution"
     
-    const message = `*${shopName} - JOB REGISTERED*\n` +
+    const message = `*${shopName} - JOB STATUS UPDATE*\n` +
       `-------------------------------------------\n` +
       `*Job ID:* ${job.id}\n` +
       `*Device:* ${job.deviceModel}\n` +
-      `*Status:* IN-PROGRESS 🛠️\n` +
+      `*Status:* ${job.status.toUpperCase()} 🛠️\n` +
       `-------------------------------------------\n` +
-      `Hello ${job.customerName}, your device has been registered for repair and is currently in progress. We will notify you once it's completed.\n` +
+      `Hello ${job.customerName}, your device repair is currently ${job.status.toLowerCase()}. We will notify you once it's completed.\n` +
       `-------------------------------------------\n` +
       `*Terms & Conditions:*\n` +
       `_${TC_CLAUSE}_`
@@ -184,23 +173,20 @@ export default function RepairCenterPage() {
       customerPhone: newJob.customerPhone!,
       deviceModel: newJob.deviceModel!,
       issue: newJob.issue!,
-      status: 'In-Progress', // Auto-set to In-Progress as per requirements
+      status: 'In-Progress', 
       createdAt: new Date().toISOString()
     }
 
     // Save locally
     setJobs([jobToAdd, ...jobs])
     
-    // Trigger WhatsApp notification immediately
-    triggerWhatsAppMessage(jobToAdd)
-
     // Reset state
     setNewJob({ customerName: "", customerPhone: "", deviceModel: "", issue: "", status: "Pending" })
     setIsJobDialogOpen(false)
     
     toast({
       title: "Repair Job Logged",
-      description: `Job ${jobId} registered and WhatsApp notification triggered.`,
+      description: `Job ${jobId} registered successfully.`,
     })
   }
 
@@ -389,14 +375,12 @@ export default function RepairCenterPage() {
                         <p className="text-sm line-clamp-2 italic">"{job.issue}"</p>
                       </div>
                       
-                      {job.status === 'In-Progress' && (
-                         <Button 
-                            className="w-full h-9 text-xs gap-2 bg-[#25D366] hover:bg-[#128C7E] text-white rounded-lg border-none"
-                            onClick={() => handleSendStatusWhatsApp(job)}
-                          >
-                            <MessageSquare className="w-3.5 h-3.5" /> Resend WhatsApp Update
-                          </Button>
-                      )}
+                      <Button 
+                        className="w-full h-9 text-xs gap-2 bg-[#25D366] hover:bg-[#128C7E] text-white rounded-lg border-none"
+                        onClick={() => handleSendStatusWhatsApp(job)}
+                      >
+                        <MessageSquare className="w-3.5 h-3.5" /> Resend WhatsApp Update
+                      </Button>
 
                       <div className="flex justify-between items-center pt-2">
                         <Badge className={`status-badge border-none ${
