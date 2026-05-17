@@ -3,25 +3,22 @@
 
 A Smart POS system for Mobile Repair & Accessories.
 
-## 🚀 Free Deployment Guide (Vercel / Netlify)
+## 🚀 Free Deployment Guide (Vercel)
 
-This application is configured for **Static HTML/CSS/JS Export**, which means it can be hosted for free on platforms like Vercel or Netlify without a credit card.
+This application is fully compatible with **Vercel's Free Hobby Tier**. Follow these steps to get your app live with full AI functionality for free.
 
-### Manual Deployment (Drag & Drop)
-1. **Build the project:** Run `npm run build` in your terminal.
-2. **Locate the export:** This will create a folder named `out` in your project root.
-3. **Deploy:** 
-   - **Vercel:** Drag and drop the `out` folder into the [Vercel Upload](https://vercel.com/import/upload) dashboard.
-   - **Netlify:** Drag and drop the `out` folder into [Netlify Drop](https://app.netlify.com/drop).
+### 1. Upload to GitHub
+1. Create a free account on [GitHub](https://github.com).
+2. Create a new repository and upload your project files.
 
-### ⚠️ Important Note on AI Features
-The **Repair AI** feature requires a server to run. 
-- If you use the **Static Export (Manual Upload)** method, the AI diagnostics will **not** function.
-- To use AI in production for free: 
-  1. Upload your code to **GitHub**.
-  2. Connect your GitHub repo to **Vercel**.
-  3. **Remove** `output: 'export'` from `next.config.ts`.
-  4. Add your `GEMINI_API_KEY` to the Vercel **Environment Variables**.
+### 2. Connect to Vercel
+1. Go to [Vercel](https://vercel.com) and sign up for a **Hobby** account (free, no credit card required).
+2. Click **Add New > Project** and select your GitHub repository.
+3. In the **Environment Variables** section, add your `GEMINI_API_KEY`.
+4. Click **Deploy**.
+
+### 3. Why not Static Export (out folder)?
+Static exports (drag-and-drop) do not support **Server Actions**, which are required to run the AI Diagnostics securely. By using the GitHub method above, Vercel automatically handles the server-side logic for you for free.
 
 ## Features
 - **Smart POS:** Camera-based QR/Barcode scanning for instant billing.

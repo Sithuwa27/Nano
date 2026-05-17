@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">NanoFix Mobile Solution</string>
+    <string name="title_activity_main">NanoFix Mobile Solution</string>
+    <string name="package_name">com.nanofix.app</string>
+    <string name="custom_url_scheme">com.nanofix.app</string>
+</resources>
