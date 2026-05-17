@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect, useRef } from "react"
@@ -20,7 +19,8 @@ import {
   Wand2,
   Printer,
   Eye,
-  Info
+  Info,
+  QrCode
 } from "lucide-react"
 import { 
   Table, 
@@ -332,14 +332,14 @@ export default function InventoryPage() {
         </DialogContent>
       </Dialog>
 
-      {/* Label & Barcode Modal */}
+      {/* Label & QR Modal */}
       <Dialog open={!!selectedItemForLabel} onOpenChange={(open) => !open && setSelectedItemForLabel(null)}>
         <DialogContent className="sm:max-w-[400px] glass-panel border-border p-0 overflow-hidden">
           <div className="p-4 bg-secondary/50 border-b border-border flex justify-between items-center no-print">
-            <h3 className="font-headline font-bold flex items-center gap-2"><Eye className="w-4 h-4" /> Item Label & Barcode</h3>
+            <h3 className="font-headline font-bold flex items-center gap-2"><Eye className="w-4 h-4" /> Item Label & QR Code</h3>
             <Button variant="ghost" size="icon" onClick={() => setSelectedItemForLabel(null)}><X className="w-4 h-4" /></Button>
           </div>
-          <div className="p-8 flex flex-col items-center justify-center gap-6 bg-white" id="sticker-print-area">
+          <div className="p-8 flex flex-col items-center justify-center gap-4 bg-white" id="sticker-print-area">
             <style dangerouslySetInnerHTML={{ __html: `
               @media print {
                 body * { visibility: hidden !important; }
@@ -350,7 +350,7 @@ export default function InventoryPage() {
                   top: 0 !important;
                   width: 50mm !important;
                   height: 30mm !important;
-                  padding: 5mm !important;
+                  padding: 2mm !important;
                   background: white !important;
                   color: black !important;
                   display: flex !important;
@@ -363,30 +363,31 @@ export default function InventoryPage() {
               }
             `}} />
             <div className="text-center space-y-1 text-black">
-              <h4 className="font-bold text-lg leading-tight">{selectedItemForLabel?.name}</h4>
-              <p className="font-headline font-bold text-black text-xl">Rs. {selectedItemForLabel?.price.toLocaleString()}</p>
+              <h4 className="font-bold text-base leading-tight">{selectedItemForLabel?.name}</h4>
+              <p className="font-headline font-bold text-black text-lg">Rs. {selectedItemForLabel?.price.toLocaleString()}</p>
             </div>
             
             {selectedItemForLabel?.barcode ? (
-              <div className="flex flex-col items-center">
+              <div className="flex flex-col items-center p-2 bg-white rounded-lg border border-zinc-100">
                 <img 
-                  src={`https://bwipjs-api.metafloor.com/?bcid=code128&text=${selectedItemForLabel.barcode}&scale=2&rotate=N&includetext=true`}
-                  alt="Barcode"
-                  className="max-w-full h-auto"
+                  src={`https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${selectedItemForLabel.barcode}`}
+                  alt="QR Code"
+                  className="w-32 h-32"
                 />
+                <span className="text-[10px] font-bold text-black mt-1 font-mono">{selectedItemForLabel.barcode}</span>
               </div>
             ) : (
               <div className="p-4 border-2 border-dashed border-zinc-200 rounded-xl text-zinc-400 italic text-sm no-print">
-                No barcode assigned.
+                No ID assigned.
               </div>
             )}
             
-            <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mt-2">NanoFix Mobile Solution</p>
+            <p className="text-[8px] font-bold text-zinc-500 uppercase tracking-widest">NanoFix Mobile Solution</p>
           </div>
           <div className="p-4 bg-secondary/30 border-t border-border flex gap-2 no-print">
             <Button variant="outline" className="flex-1 rounded-xl" onClick={() => setSelectedItemForLabel(null)}>Close</Button>
             <Button className="flex-1 gap-2 rounded-xl" onClick={handlePrintSticker} disabled={!selectedItemForLabel?.barcode}>
-              <Printer className="w-4 h-4" /> Print Sticker
+              <Printer className="w-4 h-4" /> Print Label
             </Button>
           </div>
         </DialogContent>
@@ -476,7 +477,7 @@ export default function InventoryPage() {
                       <span className="font-bold text-sm group-hover:text-primary transition-colors">{item.name}</span>
                       <div className="flex items-center gap-2">
                         <span className="text-[10px] text-muted-foreground font-bold">{item.id}</span>
-                        {item.barcode && <div className="text-[10px] text-accent flex items-center gap-1 font-bold"><Barcode className="w-3 h-3" /> {item.barcode}</div>}
+                        {item.barcode && <div className="text-[10px] text-accent flex items-center gap-1 font-bold"><QrCode className="w-3 h-3" /> {item.barcode}</div>}
                       </div>
                     </div>
                   </TableCell>
