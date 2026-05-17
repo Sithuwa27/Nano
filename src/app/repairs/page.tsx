@@ -71,6 +71,8 @@ interface RepairJob {
   createdAt: string
 }
 
+const TC_CLAUSE = "කරුණාකර දුරකථනය සාදා නිමවා දැනුම් දී මාසයක් ඇතුලත රැගෙන යන්න. ඉන් පසු සිදුවන කිසිදු හානියකට හෝ නැතිවීමකට ආයතනය වගකියනු නොලැබේ. / Please collect your device within 1 month after notification. We are not responsible for devices left over 30 days."
+
 export default function RepairCenterPage() {
   const { toast } = useToast()
   const [isMounted, setIsMounted] = useState(false)
@@ -137,6 +139,34 @@ export default function RepairCenterPage() {
     }
   }
 
+  const formatWhatsAppNumber = (phone: string) => {
+    let formatted = phone.replace(/\D/g, '')
+    if (formatted.startsWith('0')) {
+      formatted = '94' + formatted.substring(1)
+    }
+    return formatted
+  }
+
+  const triggerWhatsAppMessage = (job: RepairJob) => {
+    const formattedPhone = formatWhatsAppNumber(job.customerPhone)
+    const shopName = "NanoFix Mobile Solution"
+    
+    const message = `*${shopName} - JOB REGISTERED*\n` +
+      `-------------------------------------------\n` +
+      `*Job ID:* ${job.id}\n` +
+      `*Device:* ${job.deviceModel}\n` +
+      `*Status:* IN-PROGRESS 🛠️\n` +
+      `-------------------------------------------\n` +
+      `Hello ${job.customerName}, your device has been registered for repair and is currently in progress. We will notify you once it's completed.\n` +
+      `-------------------------------------------\n` +
+      `*Terms & Conditions:*\n` +
+      `_${TC_CLAUSE}_`
+
+    const encodedMessage = encodeURIComponent(message)
+    const whatsappUrl = `https://wa.me/${formattedPhone}?text=${encodedMessage}`
+    window.open(whatsappUrl, '_blank')
+  }
+
   const handleAddJob = () => {
     if (!newJob.customerName || !newJob.deviceModel || !newJob.issue || !newJob.customerPhone) {
       toast({
@@ -154,16 +184,23 @@ export default function RepairCenterPage() {
       customerPhone: newJob.customerPhone!,
       deviceModel: newJob.deviceModel!,
       issue: newJob.issue!,
-      status: (newJob.status as any) || 'Pending',
+      status: 'In-Progress', // Auto-set to In-Progress as per requirements
       createdAt: new Date().toISOString()
     }
 
+    // Save locally
     setJobs([jobToAdd, ...jobs])
+    
+    // Trigger WhatsApp notification immediately
+    triggerWhatsAppMessage(jobToAdd)
+
+    // Reset state
     setNewJob({ customerName: "", customerPhone: "", deviceModel: "", issue: "", status: "Pending" })
     setIsJobDialogOpen(false)
+    
     toast({
       title: "Repair Job Logged",
-      description: `Job ${jobId} has been added to the tracker.`,
+      description: `Job ${jobId} registered and WhatsApp notification triggered.`,
     })
   }
 
@@ -177,29 +214,7 @@ export default function RepairCenterPage() {
       return
     }
 
-    // Formatting Phone Number (0 -> 94)
-    let formattedPhone = job.customerPhone.replace(/\D/g, '')
-    if (formattedPhone.startsWith('0')) {
-      formattedPhone = '94' + formattedPhone.substring(1)
-    }
-
-    const shopName = "NanoFix Mobile Solution"
-    const tcClause = "කරුණාකර දුරකථනය සාදා නිමවා දැනුම් දී මාසයක් ඇතුලත රැගෙන යන්න. ඉන් පසු සිදුවන කිසිදු හානියකට හෝ නැතිවීමකට ආයතනය වගකියනු නොලැබේ. / Please collect your device within 1 month after notification. We are not responsible for devices left over 30 days."
-    
-    const message = `*${shopName} - REPAIR UPDATE*\n` +
-      `-------------------------------------------\n` +
-      `*Job ID:* ${job.id}\n` +
-      `*Device:* ${job.deviceModel}\n` +
-      `*Status:* IN-PROGRESS 🛠️\n` +
-      `-------------------------------------------\n` +
-      `Hello ${job.customerName}, your device repair is currently in progress. We will notify you once it's completed.\n` +
-      `-------------------------------------------\n` +
-      `*Terms & Conditions:*\n` +
-      `_${tcClause}_`
-
-    const encodedMessage = encodeURIComponent(message)
-    const whatsappUrl = `https://wa.me/${formattedPhone}?text=${encodedMessage}`
-    window.open(whatsappUrl, '_blank')
+    triggerWhatsAppMessage(job)
     
     toast({
       title: "Status Shared",
@@ -295,22 +310,6 @@ export default function RepairCenterPage() {
                   onChange={(e) => setNewJob({...newJob, issue: e.target.value})}
                 />
               </div>
-              <div className="grid gap-2">
-                <Label>Current Status</Label>
-                <Select 
-                  value={newJob.status} 
-                  onValueChange={(v) => setNewJob({...newJob, status: v as any})}
-                >
-                  <SelectTrigger className="bg-secondary/30 border-border">
-                    <SelectValue placeholder="Select Status" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Pending">Pending</SelectItem>
-                    <SelectItem value="In-Progress">In-Progress</SelectItem>
-                    <SelectItem value="Completed">Completed</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
             </div>
             <DialogFooter>
               <Button onClick={handleAddJob} className="w-full">Register Job Order</Button>
@@ -395,7 +394,7 @@ export default function RepairCenterPage() {
                             className="w-full h-9 text-xs gap-2 bg-[#25D366] hover:bg-[#128C7E] text-white rounded-lg border-none"
                             onClick={() => handleSendStatusWhatsApp(job)}
                           >
-                            <MessageSquare className="w-3.5 h-3.5" /> Send In-Progress via WhatsApp
+                            <MessageSquare className="w-3.5 h-3.5" /> Resend WhatsApp Update
                           </Button>
                       )}
 
