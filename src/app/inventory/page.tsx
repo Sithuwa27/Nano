@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect, useRef } from "react"
@@ -15,7 +16,10 @@ import {
   Trash2,
   Barcode,
   X,
-  Maximize
+  Maximize,
+  Wand2,
+  Printer,
+  Eye
 } from "lucide-react"
 import { 
   Table, 
@@ -53,6 +57,7 @@ import {
   SelectValue 
 } from "@/components/ui/select"
 import { Html5Qrcode, Html5QrcodeSupportedFormats } from "html5-qrcode"
+import JsBarcode from "jsbarcode"
 
 interface InventoryItem {
   id: string
@@ -70,10 +75,13 @@ export default function InventoryPage() {
   const [searchTerm, setSearchTerm] = useState("")
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [isScannerOpen, setIsScannerOpen] = useState(false)
+  const [isBarcodeViewOpen, setIsBarcodeViewOpen] = useState(false)
+  const [viewingBarcodeItem, setViewingBarcodeItem] = useState<InventoryItem | null>(null)
   const [editingItem, setEditingItem] = useState<InventoryItem | null>(null)
   const [isMounted, setIsMounted] = useState(false)
   
   const scannerRef = useRef<Html5Qrcode | null>(null)
+  const previewBarcodeRef = useRef<SVGSVGElement>(null)
 
   // Form State
   const [formData, setFormData] = useState<Partial<InventoryItem>>({
@@ -101,6 +109,21 @@ export default function InventoryPage() {
       localStorage.setItem("nanofix_inventory", JSON.stringify(inventory))
     }
   }, [inventory, isMounted])
+
+  // Barcode Preview Effect
+  useEffect(() => {
+    if (isBarcodeViewOpen && viewingBarcodeItem?.barcode && previewBarcodeRef.current) {
+      JsBarcode(previewBarcodeRef.current, viewingBarcodeItem.barcode, {
+        format: "CODE128",
+        width: 2,
+        height: 100,
+        displayValue: true,
+        fontSize: 16,
+        background: "transparent",
+        lineColor: "currentColor"
+      })
+    }
+  }, [isBarcodeViewOpen, viewingBarcodeItem])
 
   // Cleanup scanner on unmount or close
   useEffect(() => {
@@ -137,6 +160,16 @@ export default function InventoryPage() {
       title: "Item Deleted",
       description: `Item ${id} has been removed from inventory.`,
       variant: "destructive"
+    })
+  }
+
+  const handleGenerateBarcode = () => {
+    const randomNum = Math.floor(10000 + Math.random() * 90000)
+    const generated = `NANO-${randomNum}`
+    setFormData(prev => ({ ...prev, barcode: generated }))
+    toast({
+      title: "Barcode Generated",
+      description: `New Code: ${generated}`
     })
   }
 
@@ -180,6 +213,41 @@ export default function InventoryPage() {
     setIsDialogOpen(false)
   }
 
+  const handlePrintBarcode = () => {
+    if (!viewingBarcodeItem?.barcode) return
+    
+    const printWindow = window.open('', '_blank')
+    if (!printWindow) return
+
+    const svgHtml = previewBarcodeRef.current?.outerHTML || ''
+    
+    printWindow.document.write(`
+      <html>
+        <head>
+          <title>Print Barcode - ${viewingBarcodeItem.name}</title>
+          <style>
+            body { margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; font-family: sans-serif; }
+            .label { text-align: center; border: 1px solid #ccc; padding: 20px; border-radius: 8px; }
+            .name { font-weight: bold; font-size: 14px; margin-bottom: 5px; }
+            .price { font-size: 12px; margin-bottom: 10px; }
+            svg { max-width: 100%; height: auto; }
+          </style>
+        </head>
+        <body>
+          <div class="label">
+            <div class="name">${viewingBarcodeItem.name}</div>
+            <div class="price">Rs. ${viewingBarcodeItem.price.toLocaleString()}</div>
+            ${svgHtml}
+          </div>
+          <script>
+            window.onload = () => { window.print(); window.close(); }
+          </script>
+        </body>
+      </html>
+    `)
+    printWindow.document.close()
+  }
+
   const startScanner = async () => {
     setIsScannerOpen(true)
     setTimeout(async () => {
@@ -201,7 +269,7 @@ export default function InventoryPage() {
         
         const config = { 
           fps: 15, 
-          qrbox: { width: 320, height: 180 }, // Optimized for 1D barcodes
+          qrbox: { width: 320, height: 180 },
           aspectRatio: 1.0,
           disableFlip: false,
         }
@@ -292,19 +360,30 @@ export default function InventoryPage() {
                 </div>
                 <div className="grid gap-2">
                   <Label htmlFor="barcode">Barcode / SKU Code</Label>
-                  <div className="relative">
-                    <Barcode className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
-                    <Input 
-                      id="barcode" 
-                      placeholder="Scan or enter barcode..." 
-                      className="pl-10 bg-secondary/50 border-border" 
-                      value={formData.barcode}
-                      onChange={(e) => setFormData({ ...formData, barcode: e.target.value })}
-                    />
+                  <div className="flex gap-2">
+                    <div className="relative flex-1">
+                      <Barcode className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
+                      <Input 
+                        id="barcode" 
+                        placeholder="Scan or enter barcode..." 
+                        className="pl-10 bg-secondary/50 border-border" 
+                        value={formData.barcode}
+                        onChange={(e) => setFormData({ ...formData, barcode: e.target.value })}
+                      />
+                    </div>
+                    <Button 
+                      variant="secondary" 
+                      size="icon" 
+                      onClick={handleGenerateBarcode}
+                      title="Generate Unique Barcode"
+                      className="rounded-lg h-10 w-10"
+                    >
+                      <Wand2 className="w-4 h-4" />
+                    </Button>
                     <Button 
                       variant="ghost" 
                       size="icon" 
-                      className="absolute right-1 top-1 h-8 w-8 hover:bg-primary/20"
+                      className="h-10 w-10 hover:bg-primary/20"
                       onClick={startScanner}
                     >
                       <Camera className="w-4 h-4" />
@@ -388,7 +467,6 @@ export default function InventoryPage() {
             <div id="reader" className="w-full h-[350px] overflow-hidden rounded-xl bg-zinc-900">
                {/* html5-qrcode injects video here */}
             </div>
-            {/* Visual Overlay */}
             <div className="absolute inset-0 pointer-events-none p-8">
               <div className="relative w-full h-full">
                 <div className="scanner-overlay" />
@@ -404,6 +482,31 @@ export default function InventoryPage() {
             <p className="text-xs font-bold text-accent">Supports 1D Barcodes & QR Codes</p>
             <p className="text-[10px] text-muted-foreground">Keep the barcode steady for automatic focus.</p>
           </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Barcode Viewer Modal */}
+      <Dialog open={isBarcodeViewOpen} onOpenChange={setIsBarcodeViewOpen}>
+        <DialogContent className="glass-panel border-border sm:max-w-[400px]">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Barcode className="w-5 h-5" /> Barcode Sticker
+            </DialogTitle>
+            <DialogDescription>
+              Technical identifier for {viewingBarcodeItem?.name}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col items-center justify-center p-8 bg-white rounded-2xl my-4">
+             <div className="text-black font-bold text-sm mb-2 text-center uppercase tracking-wider">{viewingBarcodeItem?.name}</div>
+             <div className="text-black font-medium text-xs mb-4">Price: Rs. {viewingBarcodeItem?.price.toLocaleString()}</div>
+             <svg ref={previewBarcodeRef} className="max-w-full"></svg>
+          </div>
+          <DialogFooter className="flex flex-col sm:flex-row gap-2">
+            <Button variant="outline" onClick={() => setIsBarcodeViewOpen(false)} className="flex-1">Close</Button>
+            <Button onClick={handlePrintBarcode} className="flex-1 gap-2">
+              <Printer className="w-4 h-4" /> Print Label
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 
@@ -483,9 +586,15 @@ export default function InventoryPage() {
                       <div className="flex items-center gap-2">
                         <span className="text-[10px] text-muted-foreground uppercase tracking-widest font-bold">{item.id}</span>
                         {item.barcode && (
-                          <span className="text-[10px] text-accent flex items-center gap-1 font-bold">
+                          <button 
+                            onClick={() => {
+                              setViewingBarcodeItem(item)
+                              setIsBarcodeViewOpen(true)
+                            }}
+                            className="text-[10px] text-accent flex items-center gap-1 font-bold hover:underline"
+                          >
                             <Barcode className="w-3 h-3" /> {item.barcode}
-                          </span>
+                          </button>
                         )}
                       </div>
                     </div>
@@ -525,7 +634,13 @@ export default function InventoryPage() {
                           <MoreVertical className="w-4 h-4" />
                         </Button>
                       </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="glass-panel border-border w-40">
+                      <DropdownMenuContent align="end" className="glass-panel border-border w-44">
+                        <DropdownMenuItem className="gap-2 cursor-pointer" onClick={() => {
+                          setViewingBarcodeItem(item)
+                          setIsBarcodeViewOpen(true)
+                        }}>
+                          <Eye className="w-3.5 h-3.5" /> View Barcode
+                        </DropdownMenuItem>
                         <DropdownMenuItem className="gap-2 cursor-pointer" onClick={() => handleOpenEditDialog(item)}>
                           <Edit2 className="w-3.5 h-3.5" /> Edit Details
                         </DropdownMenuItem>
