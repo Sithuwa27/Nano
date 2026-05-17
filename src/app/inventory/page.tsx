@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState } from "react"
@@ -41,8 +42,25 @@ import {
   DialogFooter
 } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
+import { useToast } from "@/hooks/use-toast"
+import { 
+  Select, 
+  SelectContent, 
+  SelectItem, 
+  SelectTrigger, 
+  SelectValue 
+} from "@/components/ui/select"
 
-const initialInventory = [
+interface InventoryItem {
+  id: string
+  name: string
+  category: string
+  stock: number
+  price: number
+  status: string
+}
+
+const initialInventory: InventoryItem[] = [
   { id: "ACC-001", name: "iPhone 14 Pro Case - Black", category: "Cases", stock: 45, price: 2500, status: "In Stock" },
   { id: "ACC-002", name: "20W USB-C Power Adapter", category: "Chargers", stock: 12, price: 4500, status: "In Stock" },
   { id: "PRT-089", name: "iPhone 13 OLED Screen", category: "Parts", stock: 3, price: 35000, status: "Low Stock" },
@@ -52,13 +70,81 @@ const initialInventory = [
 ]
 
 export default function InventoryPage() {
-  const [inventory, setInventory] = useState(initialInventory)
+  const { toast } = useToast()
+  const [inventory, setInventory] = useState<InventoryItem[]>(initialInventory)
   const [searchTerm, setSearchTerm] = useState("")
+  const [isDialogOpen, setIsDialogOpen] = useState(false)
+  const [editingItem, setEditingItem] = useState<InventoryItem | null>(null)
+
+  // Form State
+  const [formData, setFormData] = useState<Partial<InventoryItem>>({
+    name: "",
+    category: "Cases",
+    stock: 0,
+    price: 0
+  })
 
   const filteredInventory = inventory.filter(item => 
     item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
     item.id.toLowerCase().includes(searchTerm.toLowerCase())
   )
+
+  const handleOpenAddDialog = () => {
+    setEditingItem(null)
+    setFormData({ name: "", category: "Cases", stock: 0, price: 0 })
+    setIsDialogOpen(true)
+  }
+
+  const handleOpenEditDialog = (item: InventoryItem) => {
+    setEditingItem(item)
+    setFormData({ ...item })
+    setIsDialogOpen(true)
+  }
+
+  const handleDeleteItem = (id: string) => {
+    setInventory(inventory.filter(item => item.id !== id))
+    toast({
+      title: "Item Deleted",
+      description: `Item ${id} has been removed from inventory.`,
+      variant: "destructive"
+    })
+  }
+
+  const handleSaveItem = () => {
+    if (!formData.name || !formData.price) {
+      toast({
+        title: "Missing Information",
+        description: "Please fill in all required fields.",
+        variant: "destructive"
+      })
+      return
+    }
+
+    const status = formData.stock! <= 0 ? "Out of Stock" : formData.stock! < 10 ? "Low Stock" : "In Stock"
+
+    if (editingItem) {
+      setInventory(inventory.map(item => 
+        item.id === editingItem.id ? { ...item, ...formData, status } as InventoryItem : item
+      ))
+      toast({
+        title: "Item Updated",
+        description: `${formData.name} has been updated.`,
+      })
+    } else {
+      const newId = `${formData.category === 'Parts' ? 'PRT' : 'ACC'}-${Math.floor(100 + Math.random() * 900)}`
+      const newItem: InventoryItem = {
+        ...formData as any,
+        id: newId,
+        status
+      }
+      setInventory([newItem, ...inventory])
+      toast({
+        title: "Item Added",
+        description: `${formData.name} added to catalog with ID: ${newId}`,
+      })
+    }
+    setIsDialogOpen(false)
+  }
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
@@ -71,39 +157,83 @@ export default function InventoryPage() {
           <Button variant="outline" className="flex-1 md:flex-none gap-2 rounded-xl">
             <Camera className="w-4 h-4" /> Barcode Scan
           </Button>
-          <Dialog>
+          <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
             <DialogTrigger asChild>
-              <Button className="flex-1 md:flex-none gap-2 rounded-xl bg-primary text-primary-foreground shadow-lg shadow-primary/20 hover:shadow-primary/40">
+              <Button 
+                onClick={handleOpenAddDialog}
+                className="flex-1 md:flex-none gap-2 rounded-xl bg-primary text-primary-foreground shadow-lg shadow-primary/20 hover:shadow-primary/40"
+              >
                 <Plus className="w-4 h-4" /> Add Item
               </Button>
             </DialogTrigger>
             <DialogContent className="glass-panel border-border sm:max-w-[425px]">
               <DialogHeader>
-                <DialogTitle>Add Inventory Item</DialogTitle>
-                <DialogDescription>Add a new accessory or repair part to the catalog.</DialogDescription>
+                <DialogTitle>{editingItem ? "Edit Item" : "Add Inventory Item"}</DialogTitle>
+                <DialogDescription>
+                  {editingItem ? "Update the details for this product." : "Add a new accessory or repair part to the catalog."}
+                </DialogDescription>
               </DialogHeader>
               <div className="grid gap-4 py-4">
                 <div className="grid gap-2">
                   <Label htmlFor="name">Item Name</Label>
-                  <Input id="name" placeholder="e.g. iPhone 15 Pro Case" className="bg-secondary/50 border-border" />
+                  <Input 
+                    id="name" 
+                    placeholder="e.g. iPhone 15 Pro Case" 
+                    className="bg-secondary/50 border-border" 
+                    value={formData.name}
+                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  />
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="grid gap-2">
                     <Label htmlFor="category">Category</Label>
-                    <Input id="category" placeholder="Cases" className="bg-secondary/50 border-border" />
+                    <Select 
+                      value={formData.category} 
+                      onValueChange={(val) => setFormData({ ...formData, category: val })}
+                    >
+                      <SelectTrigger className="bg-secondary/50 border-border">
+                        <SelectValue placeholder="Category" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Cases">Cases</SelectItem>
+                        <SelectItem value="Chargers">Chargers</SelectItem>
+                        <SelectItem value="Parts">Repair Parts</SelectItem>
+                        <SelectItem value="Screen Protectors">Screen Protectors</SelectItem>
+                        <SelectItem value="Power">Power / Battery</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
                   <div className="grid gap-2">
-                    <Label htmlFor="stock">Initial Stock</Label>
-                    <Input id="stock" type="number" className="bg-secondary/50 border-border" />
+                    <Label htmlFor="stock">Stock Count</Label>
+                    <Input 
+                      id="stock" 
+                      type="number" 
+                      className="bg-secondary/50 border-border" 
+                      value={formData.stock}
+                      onChange={(e) => setFormData({ ...formData, stock: parseInt(e.target.value) || 0 })}
+                    />
                   </div>
                 </div>
                 <div className="grid gap-2">
                   <Label htmlFor="price">Unit Price (Rs.)</Label>
-                  <Input id="price" type="number" step="1" className="bg-secondary/50 border-border" />
+                  <Input 
+                    id="price" 
+                    type="number" 
+                    step="1" 
+                    className="bg-secondary/50 border-border" 
+                    value={formData.price}
+                    onChange={(e) => setFormData({ ...formData, price: parseInt(e.target.value) || 0 })}
+                  />
                 </div>
               </div>
               <DialogFooter>
-                <Button type="submit" className="w-full">Save Item</Button>
+                <Button 
+                  type="submit" 
+                  className="w-full" 
+                  onClick={handleSaveItem}
+                >
+                  {editingItem ? "Update Item" : "Save Item"}
+                </Button>
               </DialogFooter>
             </DialogContent>
           </Dialog>
@@ -116,21 +246,25 @@ export default function InventoryPage() {
             <p className="text-sm font-medium text-muted-foreground">Total SKUs</p>
             <Package className="w-4 h-4 text-primary" />
           </div>
-          <p className="text-2xl font-headline font-bold">1,240</p>
+          <p className="text-2xl font-headline font-bold">{inventory.length}</p>
         </div>
         <div className="bg-destructive/5 border border-destructive/20 rounded-2xl p-6">
           <div className="flex justify-between items-start mb-2">
             <p className="text-sm font-medium text-destructive">Low Stock Alerts</p>
             <AlertCircle className="w-4 h-4 text-destructive" />
           </div>
-          <p className="text-2xl font-headline font-bold text-destructive">8</p>
+          <p className="text-2xl font-headline font-bold text-destructive">
+            {inventory.filter(i => i.stock < 10 && i.stock > 0).length}
+          </p>
         </div>
         <div className="bg-accent/5 border border-accent/20 rounded-2xl p-6">
           <div className="flex justify-between items-start mb-2">
             <p className="text-sm font-medium text-accent">Inventory Value</p>
             <TrendingDown className="w-4 h-4 text-accent rotate-180" />
           </div>
-          <p className="text-2xl font-headline font-bold text-accent">Rs. 8.4M</p>
+          <p className="text-2xl font-headline font-bold text-accent">
+            Rs. {(inventory.reduce((acc, curr) => acc + (curr.price * curr.stock), 0)).toLocaleString()}
+          </p>
         </div>
       </div>
 
@@ -212,13 +346,10 @@ export default function InventoryPage() {
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end" className="glass-panel border-border w-40">
-                        <DropdownMenuItem className="gap-2 cursor-pointer">
+                        <DropdownMenuItem className="gap-2 cursor-pointer" onClick={() => handleOpenEditDialog(item)}>
                           <Edit2 className="w-3.5 h-3.5" /> Edit Details
                         </DropdownMenuItem>
-                        <DropdownMenuItem className="gap-2 cursor-pointer">
-                          <Plus className="w-3.5 h-3.5" /> Add Stock
-                        </DropdownMenuItem>
-                        <DropdownMenuItem className="gap-2 cursor-pointer text-destructive focus:text-destructive">
+                        <DropdownMenuItem className="gap-2 cursor-pointer text-destructive focus:text-destructive" onClick={() => handleDeleteItem(item.id)}>
                           <Trash2 className="w-3.5 h-3.5" /> Delete
                         </DropdownMenuItem>
                       </DropdownMenuContent>
