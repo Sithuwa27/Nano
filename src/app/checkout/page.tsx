@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState } from "react"
@@ -11,7 +12,9 @@ import {
   Banknote, 
   Smartphone,
   Receipt,
-  UserPlus
+  UserPlus,
+  Send,
+  MessageSquare
 } from "lucide-react"
 import { 
   Card, 
@@ -41,6 +44,7 @@ export default function CheckoutPage() {
   const { toast } = useToast()
   const [cart, setCart] = useState<{id: number, name: string, price: number, qty: number}[]>([])
   const [customerName, setCustomerName] = useState("")
+  const [customerPhone, setCustomerPhone] = useState("")
 
   const addToCart = (product: any) => {
     const existing = cart.find(item => item.id === product.id)
@@ -69,28 +73,48 @@ export default function CheckoutPage() {
   const tax = subtotal * 0.08
   const total = subtotal + tax
 
-  const handleCheckout = () => {
+  const handleCheckout = (sendWhatsApp: boolean = false) => {
     if (cart.length === 0) return
+    
+    const invoiceSummary = cart.map(item => `${item.name} (x${item.qty}) - Rs. ${(item.price * item.qty).toLocaleString()}`).join('\n')
+    const message = `*MobiPOS Repair Hub - Invoice*\n\nCustomer: ${customerName || 'Valued Guest'}\n\nItems:\n${invoiceSummary}\n\n*Total Amount: Rs. ${total.toLocaleString()}*\n\nThank you for choosing MobiPOS! 📱`
+
+    if (sendWhatsApp) {
+      if (!customerPhone) {
+        toast({
+          title: "Phone Required",
+          description: "Please enter a phone number to share via WhatsApp.",
+          variant: "destructive"
+        })
+        return
+      }
+      const encodedMessage = encodeURIComponent(message)
+      const whatsappUrl = `https://wa.me/${customerPhone.replace(/\D/g, '')}?text=${encodedMessage}`
+      window.open(whatsappUrl, '_blank')
+    }
+
     toast({
       title: "Invoice Generated",
       description: `Bill for ${customerName || 'Guest'} has been processed. Total: Rs. ${total.toLocaleString()}`,
     })
+
     setCart([])
     setCustomerName("")
+    setCustomerPhone("")
   }
 
   return (
     <div className="max-w-7xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-3xl font-headline font-bold">New Sale Terminal</h2>
-          <p className="text-muted-foreground">Process repairs and accessory purchases</p>
+          <h2 className="text-3xl font-headline font-bold">Billing & Invoice Terminal</h2>
+          <p className="text-muted-foreground">Process repairs and generate digital receipts</p>
         </div>
         <div className="flex items-center gap-4 bg-secondary/30 p-2 rounded-2xl border border-border">
           <Badge variant="outline" className="border-accent text-accent">STATION #01</Badge>
           <div className="flex items-center gap-2 pr-4">
              <div className="w-2 h-2 rounded-full bg-accent animate-pulse" />
-             <span className="text-xs font-bold uppercase tracking-wider">Online</span>
+             <span className="text-xs font-bold uppercase tracking-wider">POS Active</span>
           </div>
         </div>
       </div>
@@ -101,7 +125,7 @@ export default function CheckoutPage() {
           <div className="relative">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
             <Input 
-              placeholder="Search catalog or scan barcode..." 
+              placeholder="Search catalog by name or SKU..." 
               className="pl-12 h-14 bg-card border-border rounded-2xl shadow-sm text-lg"
             />
           </div>
@@ -133,9 +157,9 @@ export default function CheckoutPage() {
             <div className="bg-secondary w-16 h-16 rounded-full flex items-center justify-center mx-auto">
               <Plus className="w-8 h-8 text-muted-foreground" />
             </div>
-            <h3 className="font-headline font-bold">Custom Item?</h3>
-            <p className="text-sm text-muted-foreground max-w-xs mx-auto">Add a one-time service charge or non-catalog item to this sale.</p>
-            <Button variant="outline" className="rounded-xl">Add Manual Entry</Button>
+            <h3 className="font-headline font-bold">Inventory Search</h3>
+            <p className="text-sm text-muted-foreground max-w-xs mx-auto">Add a one-time service charge or search deeper catalog items.</p>
+            <Button variant="outline" className="rounded-xl">Browse Full Inventory</Button>
           </div>
         </div>
 
@@ -143,31 +167,45 @@ export default function CheckoutPage() {
         <Card className="glass-panel border-none shadow-2xl h-fit sticky top-6">
           <CardHeader className="flex flex-row items-center justify-between">
             <div>
-              <CardTitle className="font-headline">Current Order</CardTitle>
-              <CardDescription>Items ready for checkout</CardDescription>
+              <CardTitle className="font-headline">Current Invoice</CardTitle>
+              <CardDescription>Customer billing details</CardDescription>
             </div>
             <ShoppingCart className="w-5 h-5 text-primary" />
           </CardHeader>
           <CardContent className="space-y-6">
-            <div className="space-y-2">
-              <Label className="text-[10px] uppercase tracking-widest font-bold">Customer Details</Label>
-              <div className="relative">
-                <UserPlus className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
-                <Input 
-                  placeholder="Guest Customer" 
-                  className="pl-10 h-10 bg-secondary/30 rounded-xl"
-                  value={customerName}
-                  onChange={(e) => setCustomerName(e.target.value)}
-                />
+            <div className="grid grid-cols-1 gap-4">
+              <div className="space-y-2">
+                <Label className="text-[10px] uppercase tracking-widest font-bold">Customer Name</Label>
+                <div className="relative">
+                  <UserPlus className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
+                  <Input 
+                    placeholder="e.g. Alex Silva" 
+                    className="pl-10 h-10 bg-secondary/30 rounded-xl"
+                    value={customerName}
+                    onChange={(e) => setCustomerName(e.target.value)}
+                  />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label className="text-[10px] uppercase tracking-widest font-bold">WhatsApp Number</Label>
+                <div className="relative">
+                  <MessageSquare className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
+                  <Input 
+                    placeholder="e.g. 94771234567" 
+                    className="pl-10 h-10 bg-secondary/30 rounded-xl"
+                    value={customerPhone}
+                    onChange={(e) => setCustomerPhone(e.target.value)}
+                  />
+                </div>
               </div>
             </div>
 
             <Separator />
 
-            <div className="space-y-4 max-h-[300px] overflow-auto pr-2 custom-scrollbar">
+            <div className="space-y-4 max-h-[250px] overflow-auto pr-2 custom-scrollbar">
               {cart.length === 0 ? (
                 <div className="text-center py-12 text-muted-foreground opacity-50 italic text-sm">
-                  Cart is empty
+                  Invoice is empty. Select items to begin.
                 </div>
               ) : (
                 cart.map((item) => (
@@ -201,28 +239,26 @@ export default function CheckoutPage() {
                 <span>Rs. {tax.toLocaleString()}</span>
               </div>
               <div className="flex justify-between text-xl font-headline font-bold pt-2">
-                <span>Total</span>
+                <span>Total Due</span>
                 <span className="text-accent">Rs. {total.toLocaleString()}</span>
               </div>
             </div>
           </CardContent>
           <CardFooter className="flex flex-col gap-3">
-            <div className="grid grid-cols-2 gap-3 w-full">
-              <Button variant="outline" className="rounded-xl h-14 flex flex-col items-center justify-center gap-0">
-                <Banknote className="w-4 h-4 mb-1" />
-                <span className="text-[10px] font-bold uppercase tracking-wider">Cash</span>
-              </Button>
-              <Button variant="outline" className="rounded-xl h-14 flex flex-col items-center justify-center gap-0 border-primary/30 bg-primary/5 text-primary">
-                <CreditCard className="w-4 h-4 mb-1" />
-                <span className="text-[10px] font-bold uppercase tracking-wider">Credit Card</span>
-              </Button>
-            </div>
             <Button 
-              className="w-full h-16 rounded-xl text-lg font-headline font-bold gap-2 shadow-xl shadow-primary/20 hover:shadow-primary/40"
-              onClick={handleCheckout}
+              className="w-full h-14 rounded-xl text-md font-headline font-bold gap-2 bg-[#25D366] hover:bg-[#128C7E] text-white shadow-xl shadow-[#25D366]/20 border-none"
+              onClick={() => handleCheckout(true)}
               disabled={cart.length === 0}
             >
-              <Receipt className="w-5 h-5" /> Process & Generate Invoice
+              <MessageSquare className="w-5 h-5" /> Send via WhatsApp
+            </Button>
+            <Button 
+              variant="outline"
+              className="w-full h-12 rounded-xl text-sm font-bold gap-2"
+              onClick={() => handleCheckout(false)}
+              disabled={cart.length === 0}
+            >
+              <Receipt className="w-4 h-4" /> Print Receipt Only
             </Button>
           </CardFooter>
         </Card>

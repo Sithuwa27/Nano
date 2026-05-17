@@ -10,7 +10,8 @@ import {
   PlusCircle,
   Menu,
   ChevronRight,
-  LogOut
+  LogOut,
+  CreditCard
 } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
@@ -29,10 +30,10 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 
 const navItems = [
   { name: "Dashboard", icon: LayoutDashboard, href: "/" },
-  { name: "New Sale", icon: PlusCircle, href: "/checkout" },
+  { name: "Billing & POS", icon: CreditCard, href: "/checkout" },
   { name: "Inventory", icon: Package, href: "/inventory" },
   { name: "Repair AI", icon: Smartphone, href: "/repairs" },
-  { name: "Invoices", icon: Receipt, href: "/invoices" },
+  { name: "History", icon: Receipt, href: "/invoices" },
 ]
 
 export function AppSidebar() {
