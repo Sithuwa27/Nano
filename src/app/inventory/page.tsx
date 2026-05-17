@@ -58,7 +58,6 @@ import {
   SelectValue 
 } from "@/components/ui/select"
 import { Html5Qrcode, Html5QrcodeSupportedFormats } from "html5-qrcode"
-import JsBarcode from "jsbarcode"
 
 interface InventoryItem {
   id: string
@@ -78,7 +77,6 @@ export default function InventoryPage() {
   const [isScannerOpen, setIsScannerOpen] = useState(false)
   const [isBarcodeViewOpen, setIsBarcodeViewOpen] = useState(false)
   const [viewingBarcodeItem, setViewingBarcodeItem] = useState<InventoryItem | null>(null)
-  const [barcodeDataUrl, setBarcodeDataUrl] = useState("")
   const [editingItem, setEditingItem] = useState<InventoryItem | null>(null)
   const [isMounted, setIsMounted] = useState(false)
   
@@ -108,31 +106,6 @@ export default function InventoryPage() {
       localStorage.setItem("nanofix_inventory", JSON.stringify(inventory))
     }
   }, [inventory, isMounted])
-
-  // Isolate JsBarcode generation from the DOM lifecycle
-  useEffect(() => {
-    if (viewingBarcodeItem?.barcode) {
-      try {
-        const canvas = document.createElement("canvas")
-        JsBarcode(canvas, viewingBarcodeItem.barcode, {
-          format: "CODE128",
-          width: 2,
-          height: 80,
-          displayValue: true,
-          fontSize: 16,
-          background: "#ffffff",
-          lineColor: "#000000",
-          margin: 10
-        })
-        setBarcodeDataUrl(canvas.toDataURL("image/png"))
-      } catch (err) {
-        console.error("JsBarcode generation failed", err)
-        setBarcodeDataUrl("")
-      }
-    } else {
-      setBarcodeDataUrl("")
-    }
-  }, [viewingBarcodeItem])
 
   // Cleanup scanner on unmount
   useEffect(() => {
@@ -221,9 +194,14 @@ export default function InventoryPage() {
     setIsDialogOpen(false)
   }
 
+  const getBarcodeApiUrl = (code: string) => {
+    return `https://bwipjs-api.metafloor.com/?bcid=code128&text=${encodeURIComponent(code)}&scale=3&rotate=N&includetext=true`
+  }
+
   const handlePrintBarcode = () => {
-    if (!viewingBarcodeItem || !barcodeDataUrl) return
+    if (!viewingBarcodeItem || !viewingBarcodeItem.barcode) return
     
+    const barcodeUrl = getBarcodeApiUrl(viewingBarcodeItem.barcode)
     const printWindow = window.open('', '_blank')
     if (!printWindow) return
 
@@ -244,7 +222,7 @@ export default function InventoryPage() {
           <div class="label">
             <div class="name">${viewingBarcodeItem.name}</div>
             <div class="price">Rs. ${viewingBarcodeItem.price.toLocaleString()}</div>
-            <img src="${barcodeDataUrl}" />
+            <img src="${barcodeUrl}" />
           </div>
           <script>window.onload = () => { window.print(); setTimeout(() => window.close(), 500); }</script>
         </body>
@@ -358,6 +336,7 @@ export default function InventoryPage() {
                         <SelectItem value="Storage / Memory">Storage / Memory</SelectItem>
                         <SelectItem value="Repair Parts">Repair Parts</SelectItem>
                         <SelectItem value="Tools / Consumables">Tools / Consumables</SelectItem>
+                        <SelectItem value="Back Glass / Housing">Back Glass / Housing</SelectItem>
                         <SelectItem value="Other Accessories">Other Accessories</SelectItem>
                       </SelectContent>
                     </Select>
@@ -414,10 +393,7 @@ export default function InventoryPage() {
 
       <Dialog open={isBarcodeViewOpen} onOpenChange={(open) => {
         setIsBarcodeViewOpen(open);
-        if (!open) {
-          setViewingBarcodeItem(null);
-          setBarcodeDataUrl("");
-        }
+        if (!open) setViewingBarcodeItem(null);
       }}>
         <DialogContent className="glass-panel border-border sm:max-w-[400px]">
           <DialogHeader>
@@ -428,12 +404,15 @@ export default function InventoryPage() {
              <div className="text-black font-bold text-sm mb-1 text-center w-full truncate px-4">{viewingBarcodeItem?.name}</div>
              <div className="text-black font-medium text-xs mb-4">Rs. {viewingBarcodeItem?.price.toLocaleString()}</div>
              <div className="bg-white p-2 min-h-[100px] flex items-center justify-center">
-                {barcodeDataUrl ? (
-                  <img src={barcodeDataUrl} alt="Barcode" className="max-w-full h-auto" />
+                {viewingBarcodeItem?.barcode ? (
+                  <img 
+                    src={getBarcodeApiUrl(viewingBarcodeItem.barcode)} 
+                    alt="Barcode" 
+                    className="max-w-full h-auto"
+                  />
                 ) : (
-                  <div className="flex flex-col items-center gap-2 text-zinc-400">
-                    <Loader2 className="w-6 h-6 animate-spin" />
-                    <span className="text-[10px] italic">Generating code...</span>
+                  <div className="flex flex-col items-center gap-2 text-zinc-400 italic text-xs">
+                    No barcode data.
                   </div>
                 )}
              </div>
@@ -442,7 +421,7 @@ export default function InventoryPage() {
 
           <DialogFooter className="flex flex-col sm:flex-row gap-3">
             <Button variant="outline" onClick={() => setIsBarcodeViewOpen(false)} className="flex-1 rounded-xl">Close</Button>
-            <Button onClick={handlePrintBarcode} className="flex-1 gap-2 rounded-xl" disabled={!barcodeDataUrl}>
+            <Button onClick={handlePrintBarcode} className="flex-1 gap-2 rounded-xl" disabled={!viewingBarcodeItem?.barcode}>
               <Printer className="w-4 h-4" /> Print Sticker
             </Button>
           </DialogFooter>
@@ -554,24 +533,5 @@ export default function InventoryPage() {
         </div>
       </div>
     </div>
-  )
-}
-
-function Loader2(props: React.SVGProps<SVGSVGElement>) {
-  return (
-    <svg
-      {...props}
-      xmlns="http://www.w3.org/2000/svg"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M21 12a9 9 0 1 1-6.219-8.56" />
-    </svg>
   )
 }
