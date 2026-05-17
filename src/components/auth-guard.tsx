@@ -11,7 +11,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 
 /**
  * Authentication Guard component that protects the entire application.
- * It uses a hardcoded login (admin / 123) and persists session in localStorage.
+ * It uses a custom username/password from localStorage or defaults to admin / 123.
  */
 export function AuthGuard({ children }: { children: React.ReactNode }) {
   const [isLoggedIn, setIsLoggedIn] = useState<boolean | null>(null);
@@ -27,7 +27,12 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
-    if (username === 'admin' && password === '123') {
+    
+    // Get custom credentials or fallback to defaults
+    const targetUsername = localStorage.getItem('nanofix_custom_username') || 'admin';
+    const targetPassword = localStorage.getItem('nanofix_custom_password') || '123';
+
+    if (username === targetUsername && password === targetPassword) {
       localStorage.setItem('nanofix_session', 'active');
       setIsLoggedIn(true);
       setError('');
@@ -70,7 +75,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
                     <User className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
                     <Input
                       id="username"
-                      placeholder="admin"
+                      placeholder="Enter username"
                       className="pl-10 h-12 bg-secondary/30"
                       value={username}
                       onChange={(e) => setUsername(e.target.value)}
