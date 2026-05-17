@@ -84,12 +84,12 @@ export default function InventoryPage() {
   const scannerRef = useRef<Html5Qrcode | null>(null)
   const previewBarcodeRef = useRef<SVGSVGElement>(null)
 
-  // Form State
-  const [formData, setFormData] = useState<Partial<InventoryItem>>({
+  // Form State with undefined/empty numeric values
+  const [formData, setFormData] = useState<Partial<Omit<InventoryItem, 'stock' | 'price'>> & { stock?: number | string, price?: number | string }>({
     name: "",
     category: "Cases",
-    stock: 0,
-    price: 0,
+    stock: "",
+    price: "",
     barcode: ""
   })
 
@@ -145,7 +145,7 @@ export default function InventoryPage() {
 
   const handleOpenAddDialog = () => {
     setEditingItem(null)
-    setFormData({ name: "", category: "Cases", stock: 0, price: 0, barcode: "" })
+    setFormData({ name: "", category: "Cases", stock: "", price: "", barcode: "" })
     setIsDialogOpen(true)
   }
 
@@ -175,7 +175,7 @@ export default function InventoryPage() {
   }
 
   const handleSaveItem = () => {
-    if (!formData.name || !formData.price) {
+    if (!formData.name || formData.price === "" || formData.price === undefined) {
       toast({
         title: "Missing Information",
         description: "Please fill in all required fields.",
@@ -184,12 +184,13 @@ export default function InventoryPage() {
       return
     }
 
-    const stockCount = formData.stock ?? 0
-    const status = stockCount <= 0 ? "Out of Stock" : stockCount < 10 ? "Low Stock" : "In Stock"
+    const priceValue = Number(formData.price) || 0
+    const stockValue = Number(formData.stock) || 0
+    const status = stockValue <= 0 ? "Out of Stock" : stockValue < 10 ? "Low Stock" : "In Stock"
 
     if (editingItem) {
       setInventory(inventory.map(item => 
-        item.id === editingItem.id ? { ...item, ...formData, status } as InventoryItem : item
+        item.id === editingItem.id ? { ...item, ...formData, price: priceValue, stock: stockValue, status } as InventoryItem : item
       ))
       toast({
         title: "Item Updated",
@@ -201,7 +202,11 @@ export default function InventoryPage() {
       const newId = `${prefix}-${Math.floor(100 + Math.random() * 900)}`
       
       const newItem: InventoryItem = {
-        ...(formData as any),
+        name: formData.name!,
+        category: formData.category!,
+        barcode: formData.barcode,
+        price: priceValue,
+        stock: stockValue,
         id: newId,
         status
       }
@@ -462,10 +467,10 @@ export default function InventoryPage() {
                     <Input 
                       id="stock" 
                       type="number" 
+                      placeholder="0"
                       className="bg-secondary/50 border-border" 
                       value={formData.stock}
-                      onFocus={(e) => e.target.select()}
-                      onChange={(e) => setFormData({ ...formData, stock: parseInt(e.target.value) || 0 })}
+                      onChange={(e) => setFormData({ ...formData, stock: e.target.value === "" ? "" : parseInt(e.target.value) || 0 })}
                     />
                   </div>
                 </div>
@@ -475,10 +480,10 @@ export default function InventoryPage() {
                     id="price" 
                     type="number" 
                     step="1" 
+                    placeholder="0"
                     className="bg-secondary/50 border-border" 
                     value={formData.price}
-                    onFocus={(e) => e.target.select()}
-                    onChange={(e) => setFormData({ ...formData, price: parseInt(e.target.value) || 0 })}
+                    onChange={(e) => setFormData({ ...formData, price: e.target.value === "" ? "" : parseInt(e.target.value) || 0 })}
                   />
                 </div>
               </div>
