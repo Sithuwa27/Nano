@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect } from "react"
@@ -60,15 +59,6 @@ interface InventoryItem {
   status: string
 }
 
-const initialInventory: InventoryItem[] = [
-  { id: "ACC-001", name: "iPhone 14 Pro Case - Black", category: "Cases", stock: 45, price: 2500, status: "In Stock" },
-  { id: "ACC-002", name: "20W USB-C Power Adapter", category: "Chargers", stock: 12, price: 4500, status: "In Stock" },
-  { id: "PRT-089", name: "iPhone 13 OLED Screen", category: "Parts", stock: 3, price: 35000, status: "Low Stock" },
-  { id: "ACC-005", name: "AirPods Pro (2nd Gen) Silicone Case", category: "Cases", stock: 0, price: 1500, status: "Out of Stock" },
-  { id: "PRT-042", name: "Generic 4500mAh Battery", category: "Parts", stock: 18, price: 3500, status: "In Stock" },
-  { id: "ACC-012", name: "Tempered Glass - Pixel 7 Pro", category: "Screen Protectors", stock: 22, price: 1200, status: "In Stock" },
-]
-
 export default function InventoryPage() {
   const { toast } = useToast()
   const [inventory, setInventory] = useState<InventoryItem[]>([])
@@ -91,7 +81,7 @@ export default function InventoryPage() {
     if (saved) {
       setInventory(JSON.parse(saved))
     } else {
-      setInventory(initialInventory)
+      setInventory([]) // Initialize as empty array
     }
     setIsMounted(true)
   }, [])
@@ -323,7 +313,13 @@ export default function InventoryPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filteredInventory.map((item) => (
+              {filteredInventory.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={6} className="text-center py-12 text-muted-foreground italic">
+                    No items in inventory. Add products to begin.
+                  </TableCell>
+                </TableRow>
+              ) : filteredInventory.map((item) => (
                 <TableRow key={item.id} className="border-border hover:bg-secondary/20 transition-colors">
                   <TableCell>
                     <div className="flex flex-col">

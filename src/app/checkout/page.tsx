@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect } from "react"
@@ -34,15 +33,6 @@ import { useToast } from "@/hooks/use-toast"
 import { jsPDF } from "jspdf"
 import "jspdf-autotable"
 
-const defaultQuickProducts = [
-  { id: 1, name: "Tempered Glass (Generic)", price: 1500, category: "Screen" },
-  { id: 2, name: "Silicone Case (iPhone)", price: 2500, category: "Case" },
-  { id: 3, name: "20W Wall Charger", price: 4500, category: "Power" },
-  { id: 4, name: "Lightning Cable (1m)", price: 1800, category: "Power" },
-  { id: 5, name: "Repair: Screen Replacement", price: 12000, category: "Repair" },
-  { id: 6, name: "Repair: Battery Change", price: 6500, category: "Repair" },
-]
-
 export default function CheckoutPage() {
   const { toast } = useToast()
   const [cart, setCart] = useState<{id: number | string, name: string, price: number, qty: number}[]>([])
@@ -56,7 +46,7 @@ export default function CheckoutPage() {
     if (saved) {
       setCatalog(JSON.parse(saved))
     } else {
-      setCatalog(defaultQuickProducts)
+      setCatalog([]) // Initialize as empty array
     }
     setIsMounted(true)
   }, [])
@@ -272,7 +262,11 @@ export default function CheckoutPage() {
           </div>
 
           <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-            {catalog.map((p) => (
+            {catalog.length === 0 ? (
+              <div className="col-span-full py-24 text-center border-2 border-dashed border-border rounded-3xl opacity-50 italic">
+                Catalog is empty. Add products in the Inventory tab.
+              </div>
+            ) : catalog.map((p) => (
               <Card 
                 key={p.id} 
                 className="glass-panel border-none cursor-pointer hover:bg-primary/5 hover:border-primary/20 transition-all border border-transparent group"
