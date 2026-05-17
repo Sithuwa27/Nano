@@ -10,7 +10,9 @@ import {
   Menu,
   ChevronRight,
   LogOut,
-  CreditCard
+  CreditCard,
+  Trash2,
+  AlertTriangle
 } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
@@ -26,6 +28,17 @@ import {
   SidebarSeparator,
 } from "@/components/ui/sidebar"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
 
 const navItems = [
   { name: "Dashboard", icon: LayoutDashboard, href: "/" },
@@ -37,6 +50,13 @@ const navItems = [
 
 export function AppSidebar() {
   const pathname = usePathname()
+
+  const handleResetData = () => {
+    localStorage.removeItem("nanofix_inventory")
+    localStorage.removeItem("nanofix_invoices")
+    localStorage.removeItem("nanofix_repairs")
+    window.location.reload()
+  }
 
   return (
     <Sidebar className="border-r border-border bg-card">
@@ -80,7 +100,7 @@ export function AppSidebar() {
         </SidebarMenu>
       </SidebarContent>
 
-      <SidebarFooter className="p-4 mt-auto">
+      <SidebarFooter className="p-4 mt-auto space-y-2">
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton className="w-full flex items-center gap-3 px-4 py-6 hover:bg-secondary rounded-xl">
@@ -88,6 +108,38 @@ export function AppSidebar() {
               <span className="font-medium">Settings</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
+
+          <SidebarMenuItem>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <SidebarMenuButton className="w-full flex items-center gap-3 px-4 py-6 hover:bg-destructive/10 text-destructive/80 hover:text-destructive rounded-xl transition-colors">
+                  <Trash2 className="w-5 h-5" />
+                  <span className="font-medium">Reset Application Data</span>
+                </SidebarMenuButton>
+              </AlertDialogTrigger>
+              <AlertDialogContent className="glass-panel border-border">
+                <AlertDialogHeader>
+                  <AlertDialogTitle className="flex items-center gap-2 text-destructive">
+                    <AlertTriangle className="w-5 h-5" />
+                    Confirm Data Reset
+                  </AlertDialogTitle>
+                  <AlertDialogDescription className="text-muted-foreground">
+                    Are you sure you want to reset all data? This will permanently delete all inventory items, sales history, and repair jobs. This action cannot be undone.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel className="rounded-xl">Cancel</AlertDialogCancel>
+                  <AlertDialogAction 
+                    onClick={handleResetData}
+                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90 rounded-xl"
+                  >
+                    Reset Everything
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </SidebarMenuItem>
+
           <SidebarMenuItem>
             <div className="flex items-center gap-3 px-4 py-4 rounded-xl mt-4 bg-secondary/50 border border-border">
               <Avatar className="w-10 h-10 border border-primary/20">
