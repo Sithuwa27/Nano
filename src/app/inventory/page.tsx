@@ -1,6 +1,7 @@
+
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import { 
   Package, 
   Search, 
@@ -13,6 +14,8 @@ import {
   TrendingDown,
   Edit2,
   Trash2,
+  Barcode,
+  X
 } from "lucide-react"
 import { 
   Table, 
@@ -49,6 +52,7 @@ import {
   SelectTrigger, 
   SelectValue 
 } from "@/components/ui/select"
+import { Html5Qrcode } from "html5-qrcode"
 
 interface InventoryItem {
   id: string
@@ -57,6 +61,7 @@ interface InventoryItem {
   stock: number
   price: number
   status: string
+  barcode?: string
 }
 
 export default function InventoryPage() {
@@ -64,15 +69,19 @@ export default function InventoryPage() {
   const [inventory, setInventory] = useState<InventoryItem[]>([])
   const [searchTerm, setSearchTerm] = useState("")
   const [isDialogOpen, setIsDialogOpen] = useState(false)
+  const [isScannerOpen, setIsScannerOpen] = useState(false)
   const [editingItem, setEditingItem] = useState<InventoryItem | null>(null)
   const [isMounted, setIsMounted] = useState(false)
+  
+  const scannerRef = useRef<Html5Qrcode | null>(null)
 
   // Form State
   const [formData, setFormData] = useState<Partial<InventoryItem>>({
     name: "",
     category: "Cases",
     stock: 0,
-    price: 0
+    price: 0,
+    barcode: ""
   })
 
   // Load from LocalStorage
@@ -81,7 +90,7 @@ export default function InventoryPage() {
     if (saved) {
       setInventory(JSON.parse(saved))
     } else {
-      setInventory([]) // Initialize as empty array
+      setInventory([])
     }
     setIsMounted(true)
   }, [])
@@ -93,16 +102,26 @@ export default function InventoryPage() {
     }
   }, [inventory, isMounted])
 
+  // Cleanup scanner on unmount or close
+  useEffect(() => {
+    return () => {
+      if (scannerRef.current && scannerRef.current.isScanning) {
+        scannerRef.current.stop().catch(console.error)
+      }
+    }
+  }, [])
+
   if (!isMounted) return null
 
   const filteredInventory = inventory.filter(item => 
     item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    item.id.toLowerCase().includes(searchTerm.toLowerCase())
+    item.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (item.barcode && item.barcode.includes(searchTerm))
   )
 
   const handleOpenAddDialog = () => {
     setEditingItem(null)
-    setFormData({ name: "", category: "Cases", stock: 0, price: 0 })
+    setFormData({ name: "", category: "Cases", stock: 0, price: 0, barcode: "" })
     setIsDialogOpen(true)
   }
 
@@ -162,6 +181,61 @@ export default function InventoryPage() {
     setIsDialogOpen(false)
   }
 
+  const startScanner = async () => {
+    setIsScannerOpen(true)
+    // Small delay to ensure the div is rendered
+    setTimeout(async () => {
+      try {
+        const html5QrCode = new Html5Qrcode("reader")
+        scannerRef.current = html5QrCode
+        
+        const config = { fps: 10, qrbox: { width: 250, height: 250 } }
+        
+        await html5QrCode.start(
+          { facingMode: "environment" },
+          config,
+          (decodedText) => {
+            setFormData(prev => ({ ...prev, barcode: decodedText }))
+            stopScanner()
+            // If the item dialog wasn't open, open it
+            if (!isDialogOpen) {
+              setEditingItem(null)
+              setIsDialogOpen(true)
+            }
+            toast({
+              title: "Barcode Detected",
+              description: `Value: ${decodedText} has been populated.`,
+            })
+          },
+          () => {
+            // Scanner failure, usually just "no barcode in frame"
+          }
+        )
+      } catch (err) {
+        console.error("Scanner error:", err)
+        toast({
+          title: "Scanner Error",
+          description: "Could not access camera. Please check permissions.",
+          variant: "destructive"
+        })
+        setIsScannerOpen(false)
+      }
+    }, 500)
+  }
+
+  const stopScanner = () => {
+    if (scannerRef.current && scannerRef.current.isScanning) {
+      scannerRef.current.stop().then(() => {
+        setIsScannerOpen(false)
+      }).catch(err => {
+        console.error("Error stopping scanner:", err)
+        setIsScannerOpen(false)
+      })
+    } else {
+      setIsScannerOpen(false)
+    }
+  }
+
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
@@ -170,7 +244,11 @@ export default function InventoryPage() {
           <p className="text-muted-foreground">Real-time stock tracking and catalog management</p>
         </div>
         <div className="flex gap-3 w-full md:w-auto">
-          <Button variant="outline" className="flex-1 md:flex-none gap-2 rounded-xl">
+          <Button 
+            variant="outline" 
+            className="flex-1 md:flex-none gap-2 rounded-xl"
+            onClick={startScanner}
+          >
             <Camera className="w-4 h-4" /> Barcode Scan
           </Button>
           <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
@@ -199,6 +277,27 @@ export default function InventoryPage() {
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   />
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="barcode">Barcode / SKU Code</Label>
+                  <div className="relative">
+                    <Barcode className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
+                    <Input 
+                      id="barcode" 
+                      placeholder="Scan or enter barcode..." 
+                      className="pl-10 bg-secondary/50 border-border" 
+                      value={formData.barcode}
+                      onChange={(e) => setFormData({ ...formData, barcode: e.target.value })}
+                    />
+                    <Button 
+                      variant="ghost" 
+                      size="icon" 
+                      className="absolute right-1 top-1 h-8 w-8 hover:bg-primary/20"
+                      onClick={startScanner}
+                    >
+                      <Camera className="w-4 h-4" />
+                    </Button>
+                  </div>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="grid gap-2">
@@ -262,6 +361,31 @@ export default function InventoryPage() {
         </div>
       </div>
 
+      {/* Barcode Scanner Modal */}
+      <Dialog open={isScannerOpen} onOpenChange={(open) => !open && stopScanner()}>
+        <DialogContent className="glass-panel border-border sm:max-w-[500px] p-0 overflow-hidden">
+          <div className="p-4 bg-primary flex justify-between items-center text-primary-foreground">
+            <h3 className="font-headline font-bold flex items-center gap-2">
+              <Barcode className="w-5 h-5" /> Live Barcode Scanner
+            </h3>
+            <Button variant="ghost" size="icon" onClick={stopScanner} className="hover:bg-primary-foreground/20 text-white">
+              <X className="w-5 h-5" />
+            </Button>
+          </div>
+          <div className="p-4 bg-black">
+            <div id="reader" className="w-full h-[350px] overflow-hidden rounded-xl bg-zinc-900 flex items-center justify-center">
+               <div className="text-muted-foreground flex flex-col items-center gap-2">
+                  <Camera className="w-12 h-12 animate-pulse" />
+                  <p className="text-sm">Initializing Camera...</p>
+               </div>
+            </div>
+          </div>
+          <div className="p-4 text-center text-xs text-muted-foreground bg-secondary/30">
+            Hold the barcode within the central frame to scan automatically.
+          </div>
+        </DialogContent>
+      </Dialog>
+
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
         <div className="bg-secondary/40 border border-border rounded-2xl p-6">
           <div className="flex justify-between items-start mb-2">
@@ -295,7 +419,7 @@ export default function InventoryPage() {
           <div className="relative w-full md:w-96">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input 
-              placeholder="Search by name or SKU..." 
+              placeholder="Search by name, SKU or barcode..." 
               className="pl-10 bg-secondary/50 border-border rounded-xl"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
@@ -335,7 +459,14 @@ export default function InventoryPage() {
                   <TableCell>
                     <div className="flex flex-col">
                       <span className="font-bold text-sm">{item.name}</span>
-                      <span className="text-[10px] text-muted-foreground uppercase tracking-widest font-bold">{item.id}</span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] text-muted-foreground uppercase tracking-widest font-bold">{item.id}</span>
+                        {item.barcode && (
+                          <span className="text-[10px] text-accent flex items-center gap-1 font-bold">
+                            <Barcode className="w-3 h-3" /> {item.barcode}
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </TableCell>
                   <TableCell>
