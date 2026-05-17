@@ -8,7 +8,8 @@ import {
   Smartphone, 
   Clock, 
   AlertTriangle, 
-  Banknote
+  Banknote,
+  User
 } from "lucide-react"
 import { 
   Card, 
@@ -45,6 +46,7 @@ export default function DashboardPage() {
   const [isMounted, setIsMounted] = useState(false)
 
   useEffect(() => {
+    // Load all data from LocalStorage
     const savedInvoices = JSON.parse(localStorage.getItem("nanofix_invoices") || "[]")
     const savedInventory = JSON.parse(localStorage.getItem("nanofix_inventory") || "[]")
     const savedRepairs = JSON.parse(localStorage.getItem("nanofix_repairs") || "[]")
@@ -57,6 +59,7 @@ export default function DashboardPage() {
     const lowStockCount = savedInventory.filter((item: any) => item.stock < 10 && item.stock > 0).length
     const totalRevenue = savedInvoices.reduce((acc: number, inv: any) => acc + inv.amount, 0)
 
+    // Calculate Active Repairs (Pending + In-Progress)
     const pending = savedRepairs.filter((r: any) => r.status === 'Pending').length
     const inProgress = savedRepairs.filter((r: any) => r.status === 'In-Progress').length
     
@@ -70,7 +73,7 @@ export default function DashboardPage() {
       totalRevenue
     })
 
-    // Get 3 most recent repairs
+    // Get 3 most recent repairs from the top of the queue
     setRecentRepairs(savedRepairs.slice(0, 3))
     
     setIsMounted(true)

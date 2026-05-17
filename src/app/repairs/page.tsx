@@ -16,7 +16,8 @@ import {
   MoreVertical,
   Trash2,
   Search,
-  User
+  User,
+  Phone
 } from "lucide-react"
 import { generateRepairEstimate, type GenerateRepairEstimateOutput } from "@/ai/flows/generate-repair-estimate"
 import { Button } from "@/components/ui/button"
@@ -87,6 +88,7 @@ export default function RepairCenterPage() {
     status: "Pending"
   })
 
+  // Load from LocalStorage
   useEffect(() => {
     const savedJobs = localStorage.getItem("nanofix_repairs")
     if (savedJobs) {
@@ -95,6 +97,7 @@ export default function RepairCenterPage() {
     setIsMounted(true)
   }, [])
 
+  // Sync to LocalStorage
   useEffect(() => {
     if (isMounted) {
       localStorage.setItem("nanofix_repairs", JSON.stringify(jobs))
@@ -117,7 +120,7 @@ export default function RepairCenterPage() {
       setEstimate(result)
       toast({
         title: "Estimate Generated",
-        description: "The AI has analyzed the repair costs in LKR.",
+        description: "The AI has analyzed the repair costs in Rs.",
       })
     } catch (error) {
       toast({
@@ -215,7 +218,7 @@ export default function RepairCenterPage() {
                 </div>
               </div>
               <div className="grid gap-2">
-                <Label>Device Model</Label>
+                <Label>Phone Model</Label>
                 <div className="relative">
                   <Smartphone className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
                   <Input 
@@ -229,14 +232,14 @@ export default function RepairCenterPage() {
               <div className="grid gap-2">
                 <Label>Fault / Issue</Label>
                 <Textarea 
-                  placeholder="Describe the issue..." 
+                  placeholder="Describe the issue in detail..." 
                   className="bg-secondary/30 border-border resize-none h-24"
                   value={newJob.issue}
                   onChange={(e) => setNewJob({...newJob, issue: e.target.value})}
                 />
               </div>
               <div className="grid gap-2">
-                <Label>Initial Status</Label>
+                <Label>Current Status</Label>
                 <Select 
                   value={newJob.status} 
                   onValueChange={(v) => setNewJob({...newJob, status: v as any})}
@@ -253,7 +256,7 @@ export default function RepairCenterPage() {
               </div>
             </div>
             <DialogFooter>
-              <Button onClick={handleAddJob} className="w-full">Create Job Order</Button>
+              <Button onClick={handleAddJob} className="w-full">Register Job Order</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
@@ -278,7 +281,7 @@ export default function RepairCenterPage() {
                 </div>
                 <h3 className="text-xl font-headline font-bold">No Repairs Logged</h3>
                 <p className="text-muted-foreground max-w-sm mt-2">
-                  Use the "New Repair Job" button to start tracking customer device repairs and statuses.
+                  Use the "New Repair Job" button to start tracking customer repairs and real-time statuses.
                 </p>
               </Card>
             ) : (
@@ -321,7 +324,7 @@ export default function RepairCenterPage() {
                         <span className="font-medium text-foreground">{job.customerName}</span>
                       </div>
                       <div className="bg-secondary/30 p-3 rounded-xl min-h-[60px]">
-                        <p className="text-xs text-muted-foreground mb-1 font-bold uppercase tracking-widest">Issue</p>
+                        <p className="text-[10px] text-muted-foreground mb-1 font-bold uppercase tracking-widest">Fault Details</p>
                         <p className="text-sm line-clamp-2 italic">"{job.issue}"</p>
                       </div>
                       <div className="flex justify-between items-center pt-2">
@@ -349,8 +352,8 @@ export default function RepairCenterPage() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
             <Card className="glass-panel border-none shadow-xl">
               <CardHeader>
-                <CardTitle className="font-headline">Repair Details</CardTitle>
-                <CardDescription>Enter device info to get a precision estimate</CardDescription>
+                <CardTitle className="font-headline">AI Estimation Tool</CardTitle>
+                <CardDescription>Get a professional LKR estimate based on current market trends</CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
                 <div className="space-y-2">
@@ -366,9 +369,9 @@ export default function RepairCenterPage() {
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-xs uppercase tracking-widest font-bold">Issue Description</Label>
+                  <Label className="text-xs uppercase tracking-widest font-bold">Problem Description</Label>
                   <Textarea 
-                    placeholder="Describe the problem in detail (e.g. cracked screen, water damage...)" 
+                    placeholder="e.g. Broken back glass and no touch response..." 
                     className="bg-secondary/50 border-border min-h-[150px] rounded-xl resize-none"
                     value={issueDescription}
                     onChange={(e) => setIssueDescription(e.target.value)}
@@ -383,11 +386,11 @@ export default function RepairCenterPage() {
                 >
                   {isGenerating ? (
                     <>
-                      <Loader2 className="w-5 h-5 animate-spin" /> Analyzing Specs...
+                      <Loader2 className="w-5 h-5 animate-spin" /> Analyzing Repair Complexity...
                     </>
                   ) : (
                     <>
-                      <Cpu className="w-5 h-5" /> Generate Intelligent Estimate
+                      <Cpu className="w-5 h-5" /> Calculate AI Estimate
                     </>
                   )}
                 </Button>
@@ -400,9 +403,9 @@ export default function RepairCenterPage() {
                   <div className="bg-secondary p-4 rounded-full mb-6">
                     <Info className="w-12 h-12 text-muted-foreground opacity-50" />
                   </div>
-                  <h3 className="text-xl font-headline font-bold mb-2">Ready to Analyze</h3>
+                  <h3 className="text-xl font-headline font-bold mb-2">Technical Analysis Ready</h3>
                   <p className="text-muted-foreground max-w-xs">
-                    Provide repair details on the left to see part costs, labor, and a reasoning breakdown in LKR.
+                    Input the device fault on the left to get a breakdown of labor and part costs in LKR.
                   </p>
                 </div>
               ) : isGenerating ? (
@@ -411,15 +414,15 @@ export default function RepairCenterPage() {
                       <div className="w-24 h-24 rounded-full border-4 border-primary border-t-transparent animate-spin" />
                       <Smartphone className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-8 h-8 text-primary" />
                     </div>
-                    <h3 className="text-xl font-headline font-bold mb-2">Analyzing Repair</h3>
-                    <p className="text-muted-foreground">Calculating LKR market rates...</p>
+                    <h3 className="text-xl font-headline font-bold mb-2">AI Diagnostics</h3>
+                    <p className="text-muted-foreground">Reviewing standard repair complexity rates...</p>
                  </div>
               ) : (
                 <Card className="glass-panel border-primary/20 shadow-2xl animate-in zoom-in-95 duration-500 overflow-hidden">
                   <div className="bg-primary/10 px-6 py-4 flex justify-between items-center border-b border-primary/10">
                     <div className="flex items-center gap-2">
                       <CheckCircle2 className="w-5 h-5 text-primary" />
-                      <span className="font-headline font-bold text-primary">Technical Estimate Ready</span>
+                      <span className="font-headline font-bold text-primary">Technical Quote Prepared</span>
                     </div>
                     <Button variant="ghost" size="sm" onClick={() => setEstimate(null)} className="text-xs hover:bg-destructive/10 hover:text-destructive">RESET</Button>
                   </div>
@@ -434,7 +437,7 @@ export default function RepairCenterPage() {
                         <div className="text-xl font-headline font-bold">Rs. {estimate?.estimatedPartCost.toLocaleString()}</div>
                       </div>
                       <div className="p-6 text-center bg-accent/10">
-                        <p className="text-[10px] uppercase tracking-widest text-accent font-bold mb-1">Total</p>
+                        <p className="text-[10px] uppercase tracking-widest text-accent font-bold mb-1">Total Due</p>
                         <div className="text-xl font-headline font-bold text-accent">Rs. {estimate?.totalEstimate.toLocaleString()}</div>
                       </div>
                     </div>
@@ -444,7 +447,7 @@ export default function RepairCenterPage() {
                     <div className="p-6 space-y-4">
                       <div>
                         <h4 className="text-xs uppercase tracking-widest font-bold text-primary mb-3 flex items-center gap-2">
-                          <Wrench className="w-3 h-3" /> Technical Reasoning
+                          <Wrench className="w-3 h-3" /> Technical Breakdown
                         </h4>
                         <p className="text-sm leading-relaxed text-muted-foreground bg-secondary/30 p-4 rounded-xl italic">
                           "{estimate?.reasoning}"
