@@ -1,0 +1,245 @@
+
+"use client"
+
+import { useState } from "react"
+import { 
+  Package, 
+  Search, 
+  Plus, 
+  MoreVertical, 
+  ArrowUpDown, 
+  Filter,
+  Camera,
+  AlertCircle,
+  TrendingDown,
+  Edit2,
+  Trash2,
+  Check
+} from "lucide-react"
+import { 
+  Table, 
+  TableBody, 
+  TableCell, 
+  TableHead, 
+  TableHeader, 
+  TableRow 
+} from "@/components/ui/table"
+import { Input } from "@/components/ui/input"
+import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
+import { 
+  DropdownMenu, 
+  DropdownMenuContent, 
+  DropdownMenuItem, 
+  DropdownMenuTrigger 
+} from "@/components/ui/dropdown-menu"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogFooter
+} from "@/components/ui/dialog"
+import { Label } from "@/components/ui/label"
+
+const initialInventory = [
+  { id: "ACC-001", name: "iPhone 14 Pro Case - Black", category: "Cases", stock: 45, price: 24.99, status: "In Stock" },
+  { id: "ACC-002", name: "20W USB-C Power Adapter", category: "Chargers", stock: 12, price: 19.00, status: "In Stock" },
+  { id: "PRT-089", name: "iPhone 13 OLED Screen", category: "Parts", stock: 3, price: 125.00, status: "Low Stock" },
+  { id: "ACC-005", name: "AirPods Pro (2nd Gen) Silicone Case", category: "Cases", stock: 0, price: 12.50, status: "Out of Stock" },
+  { id: "PRT-042", name: "Generic 4500mAh Battery", category: "Parts", stock: 18, price: 15.00, status: "In Stock" },
+  { id: "ACC-012", name: "Tempered Glass - Pixel 7 Pro", category: "Screen Protectors", stock: 22, price: 14.99, status: "In Stock" },
+]
+
+export default function InventoryPage() {
+  const [inventory, setInventory] = useState(initialInventory)
+  const [searchTerm, setSearchTerm] = useState("")
+
+  const filteredInventory = inventory.filter(item => 
+    item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    item.id.toLowerCase().includes(searchTerm.toLowerCase())
+  )
+
+  return (
+    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+          <h2 className="text-3xl font-headline font-bold">Inventory Management</h2>
+          <p className="text-muted-foreground">Real-time stock tracking and catalog management</p>
+        </div>
+        <div className="flex gap-3 w-full md:w-auto">
+          <Button variant="outline" className="flex-1 md:flex-none gap-2 rounded-xl">
+            <Camera className="w-4 h-4" /> Barcode Scan
+          </Button>
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button className="flex-1 md:flex-none gap-2 rounded-xl bg-primary text-primary-foreground shadow-lg shadow-primary/20 hover:shadow-primary/40">
+                <Plus className="w-4 h-4" /> Add Item
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="glass-panel border-border sm:max-w-[425px]">
+              <DialogHeader>
+                <DialogTitle>Add Inventory Item</DialogTitle>
+                <DialogDescription>Add a new accessory or repair part to the catalog.</DialogDescription>
+              </DialogHeader>
+              <div className="grid gap-4 py-4">
+                <div className="grid gap-2">
+                  <Label htmlFor="name">Item Name</Label>
+                  <Input id="name" placeholder="e.g. iPhone 15 Pro Case" className="bg-secondary/50 border-border" />
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="grid gap-2">
+                    <Label htmlFor="category">Category</Label>
+                    <Input id="category" placeholder="Cases" className="bg-secondary/50 border-border" />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="stock">Initial Stock</Label>
+                    <Input id="stock" type="number" className="bg-secondary/50 border-border" />
+                  </div>
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="price">Unit Price ($)</Label>
+                  <Input id="price" type="number" step="0.01" className="bg-secondary/50 border-border" />
+                </div>
+              </div>
+              <DialogFooter>
+                <Button type="submit" className="w-full">Save Item</Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+        <div className="bg-secondary/40 border border-border rounded-2xl p-6">
+          <div className="flex justify-between items-start mb-2">
+            <p className="text-sm font-medium text-muted-foreground">Total SKUs</p>
+            <Package className="w-4 h-4 text-primary" />
+          </div>
+          <p className="text-2xl font-headline font-bold">1,240</p>
+        </div>
+        <div className="bg-destructive/5 border border-destructive/20 rounded-2xl p-6">
+          <div className="flex justify-between items-start mb-2">
+            <p className="text-sm font-medium text-destructive">Low Stock Alerts</p>
+            <AlertCircle className="w-4 h-4 text-destructive" />
+          </div>
+          <p className="text-2xl font-headline font-bold text-destructive">8</p>
+        </div>
+        <div className="bg-accent/5 border border-accent/20 rounded-2xl p-6">
+          <div className="flex justify-between items-start mb-2">
+            <p className="text-sm font-medium text-accent">Inventory Value</p>
+            <TrendingDown className="w-4 h-4 text-accent rotate-180" />
+          </div>
+          <p className="text-2xl font-headline font-bold text-accent">$42,900</p>
+        </div>
+      </div>
+
+      <div className="glass-panel rounded-2xl overflow-hidden border-none shadow-xl">
+        <div className="p-6 border-b border-border flex flex-col md:flex-row gap-4 justify-between items-center bg-card/30">
+          <div className="relative w-full md:w-96">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input 
+              placeholder="Search by name or SKU..." 
+              className="pl-10 bg-secondary/50 border-border rounded-xl"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+          <div className="flex gap-2 w-full md:w-auto">
+            <Button variant="outline" size="sm" className="gap-2 rounded-lg">
+              <Filter className="w-3.5 h-3.5" /> Filters
+            </Button>
+            <Button variant="outline" size="sm" className="gap-2 rounded-lg">
+              <ArrowUpDown className="w-3.5 h-3.5" /> Sort
+            </Button>
+          </div>
+        </div>
+        
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader className="bg-secondary/20">
+              <TableRow className="border-border hover:bg-transparent">
+                <TableHead className="font-bold">Item Detail</TableHead>
+                <TableHead className="font-bold">Category</TableHead>
+                <TableHead className="font-bold text-right">Price</TableHead>
+                <TableHead className="font-bold text-center">Stock Level</TableHead>
+                <TableHead className="font-bold">Status</TableHead>
+                <TableHead className="w-[50px]"></TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filteredInventory.map((item) => (
+                <TableRow key={item.id} className="border-border hover:bg-secondary/20 transition-colors">
+                  <TableCell>
+                    <div className="flex flex-col">
+                      <span className="font-bold text-sm">{item.name}</span>
+                      <span className="text-[10px] text-muted-foreground uppercase tracking-widest font-bold">{item.id}</span>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant="outline" className="rounded-md font-medium text-xs border-white/10">{item.category}</Badge>
+                  </TableCell>
+                  <TableCell className="text-right font-headline font-bold">
+                    ${item.price.toFixed(2)}
+                  </TableCell>
+                  <TableCell className="text-center">
+                    <div className="flex flex-col items-center gap-1">
+                       <span className={`text-sm font-bold ${item.stock < 10 ? 'text-destructive' : 'text-foreground'}`}>
+                        {item.stock}
+                      </span>
+                      <div className="w-16 h-1 bg-secondary rounded-full overflow-hidden">
+                        <div 
+                          className={`h-full ${item.stock < 10 ? 'bg-destructive' : 'bg-primary'}`} 
+                          style={{ width: `${Math.min((item.stock/50)*100, 100)}%` }} 
+                        />
+                      </div>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <Badge className={`status-badge border-none ${
+                      item.status === 'In Stock' ? 'bg-accent/20 text-accent' : 
+                      item.status === 'Low Stock' ? 'bg-primary/20 text-primary' : 
+                      'bg-destructive/20 text-destructive'
+                    }`}>
+                      {item.status}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full">
+                          <MoreVertical className="w-4 h-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="glass-panel border-border w-40">
+                        <DropdownMenuItem className="gap-2 cursor-pointer">
+                          <Edit2 className="w-3.5 h-3.5" /> Edit Details
+                        </DropdownMenuItem>
+                        <DropdownMenuItem className="gap-2 cursor-pointer">
+                          <Plus className="w-3.5 h-3.5" /> Add Stock
+                        </DropdownMenuItem>
+                        <DropdownMenuItem className="gap-2 cursor-pointer text-destructive focus:text-destructive">
+                          <Trash2 className="w-3.5 h-3.5" /> Delete
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+        
+        <div className="p-4 border-t border-border flex justify-between items-center text-xs text-muted-foreground bg-card/10">
+          <p>Showing {filteredInventory.length} of {inventory.length} items</p>
+          <div className="flex gap-2">
+            <Button variant="ghost" size="sm" disabled className="h-8 rounded-lg">Previous</Button>
+            <Button variant="ghost" size="sm" className="h-8 rounded-lg">Next</Button>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
