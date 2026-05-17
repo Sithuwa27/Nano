@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect, useRef } from "react"
@@ -15,7 +14,8 @@ import {
   Edit2,
   Trash2,
   Barcode,
-  X
+  X,
+  Maximize
 } from "lucide-react"
 import { 
   Table, 
@@ -52,7 +52,7 @@ import {
   SelectTrigger, 
   SelectValue 
 } from "@/components/ui/select"
-import { Html5Qrcode } from "html5-qrcode"
+import { Html5Qrcode, Html5QrcodeSupportedFormats } from "html5-qrcode"
 
 interface InventoryItem {
   id: string
@@ -162,7 +162,6 @@ export default function InventoryPage() {
         description: `${formData.name} has been updated.`,
       })
     } else {
-      // Determine prefix based on category
       const isPart = ["Repair Parts", "Back Glass / Housing", "Tools / Consumables"].includes(formData.category || "")
       const prefix = isPart ? 'PRT' : 'ACC'
       const newId = `${prefix}-${Math.floor(100 + Math.random() * 900)}`
@@ -183,13 +182,29 @@ export default function InventoryPage() {
 
   const startScanner = async () => {
     setIsScannerOpen(true)
-    // Small delay to ensure the div is rendered
     setTimeout(async () => {
       try {
-        const html5QrCode = new Html5Qrcode("reader")
+        const html5QrCode = new Html5Qrcode("reader", {
+          verbose: false,
+          formatsToSupport: [
+            Html5QrcodeSupportedFormats.CODE_128,
+            Html5QrcodeSupportedFormats.CODE_39,
+            Html5QrcodeSupportedFormats.EAN_13,
+            Html5QrcodeSupportedFormats.EAN_8,
+            Html5QrcodeSupportedFormats.UPC_A,
+            Html5QrcodeSupportedFormats.UPC_E,
+            Html5QrcodeSupportedFormats.QR_CODE,
+            Html5QrcodeSupportedFormats.ITF,
+          ]
+        })
         scannerRef.current = html5QrCode
         
-        const config = { fps: 10, qrbox: { width: 250, height: 250 } }
+        const config = { 
+          fps: 15, 
+          qrbox: { width: 320, height: 180 }, // Optimized for 1D barcodes
+          aspectRatio: 1.0,
+          disableFlip: false,
+        }
         
         await html5QrCode.start(
           { facingMode: "environment" },
@@ -197,19 +212,16 @@ export default function InventoryPage() {
           (decodedText) => {
             setFormData(prev => ({ ...prev, barcode: decodedText }))
             stopScanner()
-            // If the item dialog wasn't open, open it
             if (!isDialogOpen) {
               setEditingItem(null)
               setIsDialogOpen(true)
             }
             toast({
               title: "Barcode Detected",
-              description: `Value: ${decodedText} has been populated.`,
+              description: `Value: ${decodedText}`,
             })
           },
-          () => {
-            // Scanner failure, usually just "no barcode in frame"
-          }
+          () => {}
         )
       } catch (err) {
         console.error("Scanner error:", err)
@@ -366,22 +378,31 @@ export default function InventoryPage() {
         <DialogContent className="glass-panel border-border sm:max-w-[500px] p-0 overflow-hidden">
           <div className="p-4 bg-primary flex justify-between items-center text-primary-foreground">
             <h3 className="font-headline font-bold flex items-center gap-2">
-              <Barcode className="w-5 h-5" /> Live Barcode Scanner
+              <Barcode className="w-5 h-5" /> Precision Scanner
             </h3>
             <Button variant="ghost" size="icon" onClick={stopScanner} className="hover:bg-primary-foreground/20 text-white">
               <X className="w-5 h-5" />
             </Button>
           </div>
-          <div className="p-4 bg-black">
-            <div id="reader" className="w-full h-[350px] overflow-hidden rounded-xl bg-zinc-900 flex items-center justify-center">
-               <div className="text-muted-foreground flex flex-col items-center gap-2">
-                  <Camera className="w-12 h-12 animate-pulse" />
-                  <p className="text-sm">Initializing Camera...</p>
-               </div>
+          <div className="p-4 bg-black relative">
+            <div id="reader" className="w-full h-[350px] overflow-hidden rounded-xl bg-zinc-900">
+               {/* html5-qrcode injects video here */}
+            </div>
+            {/* Visual Overlay */}
+            <div className="absolute inset-0 pointer-events-none p-8">
+              <div className="relative w-full h-full">
+                <div className="scanner-overlay" />
+                <div className="scanner-laser" />
+                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-white/50 flex flex-col items-center gap-4">
+                  <Maximize className="w-12 h-12 opacity-20" />
+                  <p className="text-[10px] font-bold uppercase tracking-[0.2em] whitespace-nowrap">Align Barcode in Center</p>
+                </div>
+              </div>
             </div>
           </div>
-          <div className="p-4 text-center text-xs text-muted-foreground bg-secondary/30">
-            Hold the barcode within the central frame to scan automatically.
+          <div className="p-4 flex flex-col gap-2 text-center bg-secondary/30">
+            <p className="text-xs font-bold text-accent">Supports 1D Barcodes & QR Codes</p>
+            <p className="text-[10px] text-muted-foreground">Keep the barcode steady for automatic focus.</p>
           </div>
         </DialogContent>
       </Dialog>
