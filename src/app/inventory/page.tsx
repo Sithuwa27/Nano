@@ -82,7 +82,6 @@ export default function InventoryPage() {
   const [isMounted, setIsMounted] = useState(false)
   
   const scannerRef = useRef<Html5Qrcode | null>(null)
-  const previewBarcodeRef = useRef<SVGSVGElement>(null)
 
   // Form State with undefined/empty numeric values
   const [formData, setFormData] = useState<Partial<Omit<InventoryItem, 'stock' | 'price'>> & { stock?: number | string, price?: number | string }>({
@@ -111,18 +110,30 @@ export default function InventoryPage() {
     }
   }, [inventory, isMounted])
 
-  // Barcode Preview Effect
+  // Barcode Rendering Effect for the Modal
   useEffect(() => {
-    if (isBarcodeViewOpen && viewingBarcodeItem?.barcode && previewBarcodeRef.current) {
-      JsBarcode(previewBarcodeRef.current, viewingBarcodeItem.barcode, {
-        format: "CODE128",
-        width: 2.5,
-        height: 80,
-        displayValue: true,
-        fontSize: 18,
-        background: "transparent",
-        lineColor: "#000000"
-      })
+    if (isBarcodeViewOpen && viewingBarcodeItem?.barcode) {
+      // Use a small timeout to ensure the DOM element with the ID exists within the Dialog Portal
+      const timer = setTimeout(() => {
+        try {
+          const barcodeElement = document.getElementById("barcode-svg");
+          if (barcodeElement) {
+            JsBarcode("#barcode-svg", viewingBarcodeItem.barcode!, {
+              format: "CODE128",
+              width: 2.2,
+              height: 70,
+              displayValue: true,
+              fontSize: 16,
+              background: "transparent",
+              lineColor: "#000000",
+              margin: 10
+            })
+          }
+        } catch (err) {
+          console.error("JsBarcode error:", err)
+        }
+      }, 50)
+      return () => clearTimeout(timer)
     }
   }, [isBarcodeViewOpen, viewingBarcodeItem])
 
@@ -220,12 +231,13 @@ export default function InventoryPage() {
   }
 
   const handlePrintBarcode = () => {
-    if (!viewingBarcodeItem?.barcode) return
+    const barcodeSvg = document.getElementById("barcode-svg");
+    if (!viewingBarcodeItem?.barcode || !barcodeSvg) return
     
     const printWindow = window.open('', '_blank')
     if (!printWindow) return
 
-    const svgHtml = previewBarcodeRef.current?.outerHTML || ''
+    const svgHtml = barcodeSvg.outerHTML || ''
     
     printWindow.document.write(`
       <html>
@@ -550,7 +562,7 @@ export default function InventoryPage() {
              <div className="text-black font-bold text-sm mb-1 text-center uppercase tracking-tight w-full truncate px-4">{viewingBarcodeItem?.name}</div>
              <div className="text-black font-medium text-xs mb-4">Rs. {viewingBarcodeItem?.price.toLocaleString()}</div>
              <div className="bg-white p-2">
-                <svg ref={previewBarcodeRef} className="max-w-full"></svg>
+                <svg id="barcode-svg" className="max-w-full"></svg>
              </div>
              <p className="text-[9px] text-zinc-400 mt-4 font-bold tracking-widest uppercase">NanoFix Mobile Solution</p>
           </div>
