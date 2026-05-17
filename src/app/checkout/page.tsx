@@ -72,8 +72,7 @@ export default function CheckoutPage() {
   }
 
   const subtotal = cart.reduce((acc, item) => acc + (item.price * item.qty), 0)
-  const tax = subtotal * 0.08
-  const total = subtotal + tax
+  const total = subtotal
 
   const generatePDFReceipt = () => {
     const doc = new jsPDF()
@@ -121,12 +120,9 @@ export default function CheckoutPage() {
     const finalY = (doc as any).lastAutoTable.finalY + 10
 
     // Totals
-    doc.setFontSize(11)
-    doc.text(`Subtotal: Rs. ${subtotal.toLocaleString()}`, 140, finalY)
-    doc.text(`Tax (8%): Rs. ${tax.toLocaleString()}`, 140, finalY + 7)
     doc.setFontSize(14)
     doc.setFont("helvetica", "bold")
-    doc.text(`TOTAL DUE: Rs. ${total.toLocaleString()}`, 140, finalY + 17)
+    doc.text(`TOTAL DUE: Rs. ${total.toLocaleString()}`, 140, finalY + 7)
 
     // Footer
     doc.setFont("helvetica", "normal")
@@ -155,8 +151,6 @@ export default function CheckoutPage() {
       `-------------------------------------------\n` +
       `*ITEMS:*\n${invoiceSummary}\n` +
       `-------------------------------------------\n` +
-      `*SUBTOTAL:* Rs. ${subtotal.toLocaleString()}\n` +
-      `*TAX (8%):* Rs. ${tax.toLocaleString()}\n` +
       `*TOTAL DUE:* Rs. ${total.toLocaleString()}\n` +
       `-------------------------------------------\n` +
       `_Thank you for your business!_\n` +
@@ -317,14 +311,6 @@ export default function CheckoutPage() {
             <Separator />
 
             <div className="space-y-2 font-medium">
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Subtotal</span>
-                <span>Rs. {subtotal.toLocaleString()}</span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Tax (8%)</span>
-                <span>Rs. {tax.toLocaleString()}</span>
-              </div>
               <div className="flex justify-between text-xl font-headline font-bold pt-2">
                 <span>Total Due</span>
                 <span className="text-accent">Rs. {total.toLocaleString()}</span>
