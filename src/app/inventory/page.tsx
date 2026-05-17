@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect, useRef } from "react"
@@ -19,7 +18,8 @@ import {
   Maximize,
   Wand2,
   Printer,
-  Eye
+  Eye,
+  Info
 } from "lucide-react"
 import { 
   Table, 
@@ -115,12 +115,12 @@ export default function InventoryPage() {
     if (isBarcodeViewOpen && viewingBarcodeItem?.barcode && previewBarcodeRef.current) {
       JsBarcode(previewBarcodeRef.current, viewingBarcodeItem.barcode, {
         format: "CODE128",
-        width: 2,
-        height: 100,
+        width: 2.5,
+        height: 80,
         displayValue: true,
-        fontSize: 16,
+        fontSize: 18,
         background: "transparent",
-        lineColor: "currentColor"
+        lineColor: "#000000"
       })
     }
   }, [isBarcodeViewOpen, viewingBarcodeItem])
@@ -224,13 +224,52 @@ export default function InventoryPage() {
     printWindow.document.write(`
       <html>
         <head>
-          <title>Print Barcode - ${viewingBarcodeItem.name}</title>
+          <title>Print Label - ${viewingBarcodeItem.name}</title>
           <style>
-            body { margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; font-family: sans-serif; }
-            .label { text-align: center; border: 1px solid #ccc; padding: 20px; border-radius: 8px; }
-            .name { font-weight: bold; font-size: 14px; margin-bottom: 5px; }
-            .price { font-size: 12px; margin-bottom: 10px; }
-            svg { max-width: 100%; height: auto; }
+            @page {
+              size: 50mm 30mm;
+              margin: 0;
+            }
+            body { 
+              margin: 0; 
+              display: flex; 
+              flex-direction: column; 
+              align-items: center; 
+              justify-content: center; 
+              height: 100vh; 
+              font-family: 'Inter', sans-serif;
+              background: white;
+            }
+            .label { 
+              text-align: center; 
+              width: 48mm;
+              height: 28mm;
+              display: flex;
+              flex-direction: column;
+              align-items: center;
+              justify-content: center;
+              overflow: hidden;
+            }
+            .name { 
+              font-weight: bold; 
+              font-size: 10pt; 
+              margin-bottom: 2px;
+              color: black;
+              white-space: nowrap;
+              overflow: hidden;
+              text-overflow: ellipsis;
+              width: 100%;
+            }
+            .price { 
+              font-size: 9pt; 
+              margin-bottom: 4px; 
+              color: black;
+              font-weight: 500;
+            }
+            svg { 
+              max-width: 100%; 
+              height: auto; 
+            }
           </style>
         </head>
         <body>
@@ -240,7 +279,10 @@ export default function InventoryPage() {
             ${svgHtml}
           </div>
           <script>
-            window.onload = () => { window.print(); window.close(); }
+            window.onload = () => { 
+              window.print(); 
+              setTimeout(() => { window.close(); }, 500);
+            }
           </script>
         </body>
       </html>
@@ -262,14 +304,13 @@ export default function InventoryPage() {
             Html5QrcodeSupportedFormats.UPC_A,
             Html5QrcodeSupportedFormats.UPC_E,
             Html5QrcodeSupportedFormats.QR_CODE,
-            Html5QrcodeSupportedFormats.ITF,
           ]
         })
         scannerRef.current = html5QrCode
         
         const config = { 
-          fps: 15, 
-          qrbox: { width: 320, height: 180 },
+          fps: 20, 
+          qrbox: { width: 350, height: 150 },
           aspectRatio: 1.0,
           disableFlip: false,
         }
@@ -485,26 +526,42 @@ export default function InventoryPage() {
         </DialogContent>
       </Dialog>
 
-      {/* Barcode Viewer Modal */}
+      {/* Barcode / Item Details Viewer Modal */}
       <Dialog open={isBarcodeViewOpen} onOpenChange={setIsBarcodeViewOpen}>
         <DialogContent className="glass-panel border-border sm:max-w-[400px]">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Barcode className="w-5 h-5" /> Barcode Sticker
+            <DialogTitle className="flex items-center gap-2 font-headline">
+              <Info className="w-5 h-5 text-primary" /> Item Label & Barcode
             </DialogTitle>
             <DialogDescription>
-              Technical identifier for {viewingBarcodeItem?.name}
+              Technical identity for {viewingBarcodeItem?.name}
             </DialogDescription>
           </DialogHeader>
-          <div className="flex flex-col items-center justify-center p-8 bg-white rounded-2xl my-4">
-             <div className="text-black font-bold text-sm mb-2 text-center uppercase tracking-wider">{viewingBarcodeItem?.name}</div>
-             <div className="text-black font-medium text-xs mb-4">Price: Rs. {viewingBarcodeItem?.price.toLocaleString()}</div>
-             <svg ref={previewBarcodeRef} className="max-w-full"></svg>
+          
+          <div className="flex flex-col items-center justify-center p-8 bg-white rounded-2xl my-4 shadow-inner ring-1 ring-black/5">
+             <div className="text-black font-bold text-sm mb-1 text-center uppercase tracking-tight w-full truncate px-4">{viewingBarcodeItem?.name}</div>
+             <div className="text-black font-medium text-xs mb-4">Rs. {viewingBarcodeItem?.price.toLocaleString()}</div>
+             <div className="bg-white p-2">
+                <svg ref={previewBarcodeRef} className="max-w-full"></svg>
+             </div>
+             <p className="text-[9px] text-zinc-400 mt-4 font-bold tracking-widest uppercase">NanoFix Mobile Solution</p>
           </div>
-          <DialogFooter className="flex flex-col sm:flex-row gap-2">
-            <Button variant="outline" onClick={() => setIsBarcodeViewOpen(false)} className="flex-1">Close</Button>
-            <Button onClick={handlePrintBarcode} className="flex-1 gap-2">
-              <Printer className="w-4 h-4" /> Print Label
+
+          <div className="bg-secondary/30 p-4 rounded-xl space-y-2 mb-4 border border-border/50">
+            <div className="flex justify-between text-xs">
+              <span className="text-muted-foreground">Internal SKU:</span>
+              <span className="font-bold">{viewingBarcodeItem?.id}</span>
+            </div>
+            <div className="flex justify-between text-xs">
+              <span className="text-muted-foreground">Stock Level:</span>
+              <span className={`font-bold ${viewingBarcodeItem?.stock && viewingBarcodeItem.stock < 10 ? 'text-destructive' : 'text-accent'}`}>{viewingBarcodeItem?.stock} Units</span>
+            </div>
+          </div>
+
+          <DialogFooter className="flex flex-col sm:flex-row gap-3">
+            <Button variant="outline" onClick={() => setIsBarcodeViewOpen(false)} className="flex-1 rounded-xl">Close</Button>
+            <Button onClick={handlePrintBarcode} className="flex-1 gap-2 rounded-xl shadow-lg shadow-primary/20">
+              <Printer className="w-4 h-4" /> Print Sticker
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -579,33 +636,34 @@ export default function InventoryPage() {
                   </TableCell>
                 </TableRow>
               ) : filteredInventory.map((item) => (
-                <TableRow key={item.id} className="border-border hover:bg-secondary/20 transition-colors">
+                <TableRow 
+                  key={item.id} 
+                  className="border-border hover:bg-secondary/20 transition-colors cursor-pointer group"
+                  onClick={() => {
+                    setViewingBarcodeItem(item)
+                    setIsBarcodeViewOpen(true)
+                  }}
+                >
                   <TableCell>
                     <div className="flex flex-col">
-                      <span className="font-bold text-sm">{item.name}</span>
+                      <span className="font-bold text-sm group-hover:text-primary transition-colors">{item.name}</span>
                       <div className="flex items-center gap-2">
                         <span className="text-[10px] text-muted-foreground uppercase tracking-widest font-bold">{item.id}</span>
                         {item.barcode && (
-                          <button 
-                            onClick={() => {
-                              setViewingBarcodeItem(item)
-                              setIsBarcodeViewOpen(true)
-                            }}
-                            className="text-[10px] text-accent flex items-center gap-1 font-bold hover:underline"
-                          >
+                          <div className="text-[10px] text-accent flex items-center gap-1 font-bold">
                             <Barcode className="w-3 h-3" /> {item.barcode}
-                          </button>
+                          </div>
                         )}
                       </div>
                     </div>
                   </TableCell>
-                  <TableCell>
+                  <TableCell onClick={(e) => e.stopPropagation()}>
                     <Badge variant="outline" className="rounded-md font-medium text-xs border-white/10">{item.category}</Badge>
                   </TableCell>
-                  <TableCell className="text-right font-headline font-bold">
+                  <TableCell className="text-right font-headline font-bold" onClick={(e) => e.stopPropagation()}>
                     Rs. {item.price.toLocaleString()}
                   </TableCell>
-                  <TableCell className="text-center">
+                  <TableCell className="text-center" onClick={(e) => e.stopPropagation()}>
                     <div className="flex flex-col items-center gap-1">
                        <span className={`text-sm font-bold ${item.stock < 10 ? 'text-destructive' : 'text-foreground'}`}>
                         {item.stock}
@@ -618,7 +676,7 @@ export default function InventoryPage() {
                       </div>
                     </div>
                   </TableCell>
-                  <TableCell>
+                  <TableCell onClick={(e) => e.stopPropagation()}>
                     <Badge className={`status-badge border-none ${
                       item.status === 'In Stock' ? 'bg-accent/20 text-accent' : 
                       item.status === 'Low Stock' ? 'bg-primary/20 text-primary' : 
@@ -627,7 +685,7 @@ export default function InventoryPage() {
                       {item.status}
                     </Badge>
                   </TableCell>
-                  <TableCell>
+                  <TableCell onClick={(e) => e.stopPropagation()}>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full">
@@ -639,7 +697,7 @@ export default function InventoryPage() {
                           setViewingBarcodeItem(item)
                           setIsBarcodeViewOpen(true)
                         }}>
-                          <Eye className="w-3.5 h-3.5" /> View Barcode
+                          <Eye className="w-3.5 h-3.5" /> View Label
                         </DropdownMenuItem>
                         <DropdownMenuItem className="gap-2 cursor-pointer" onClick={() => handleOpenEditDialog(item)}>
                           <Edit2 className="w-3.5 h-3.5" /> Edit Details
