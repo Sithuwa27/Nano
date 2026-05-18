@@ -1,3 +1,4 @@
+ HEAD
 
 # NanoFix Mobile Solution
 
@@ -27,3 +28,6 @@ Static exports (drag-and-drop) do not support **Server Actions**, which are requ
 - **AI Diagnostics:** Get instant repair estimates in LKR (powered by Genkit).
 - **Security:** Protected terminal access with recovery PIN mechanism.
 - **PWA Support:** Installable on mobile devices with offline support.
+=======
+# nano
+ 2ce9bc386d0eb0a4248455a4c147472550b86e3f
